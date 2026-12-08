@@ -42,6 +42,10 @@ fun HomeScreen(
     onAppInfo: (AppEntry) -> Unit,
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
+    dockShortcuts: List<DockShortcut>,
+    torchOn: Boolean,
+    torchAvailable: Boolean,
+    onShortcut: (DockShortcut) -> Unit,
     isDefaultLauncher: Boolean,
     onRequestDefault: () -> Unit,
     modifier: Modifier = Modifier,
@@ -78,9 +82,10 @@ fun HomeScreen(
 
         favourites.forEach { app -> FavouriteRow(app, onLaunch, onAppInfo) }
 
+        Spacer(Modifier.weight(1f))
+
         if (!isDefaultLauncher) {
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onRequestDefault) {
+            TextButton(onClick = onRequestDefault, modifier = Modifier.padding(bottom = 16.dp)) {
                 Text(
                     text = stringResource(R.string.set_default_launcher),
                     color = LauncherColors.Accent,
@@ -88,6 +93,13 @@ fun HomeScreen(
                 )
             }
         }
+
+        Dock(
+            shortcuts = dockShortcuts,
+            torchOn = torchOn,
+            torchAvailable = torchAvailable,
+            onShortcut = onShortcut,
+        )
     }
 }
 

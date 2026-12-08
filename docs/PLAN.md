@@ -71,7 +71,7 @@ app/src/main/java/.../alauncher/
 1. ✅ **Skeleton** — Gradle project, Compose theme (black, Inter, accent), HOME intent filter, installs and can be set as default launcher on the emulator.
 2. ✅ **App drawer** — load/sort apps, launch on tap, live updates on install/uninstall, `#A–Z` rail with tap + drag scrolling.
 3. ✅ **Home** — clock + date with broadcast updates (tap clock → alarms, tap date → calendar), favourites defaulting to the system's default Messaging / Calendar / Maps / Email / Music / Browser apps. (Swipe pager and Home-button behaviour already landed with milestone 2.)
-4. **Dock** — Phone, Torch (with state sync), Camera.
+4. ✅ **Dock** — Phone, Torch (with state sync), Camera.
 5. **Persistence + settings** — DataStore; long-press in drawer to favourite; settings screen for favourites order and dock shortcuts.
 6. **Weather** — location permission flow / manual city, Open-Meteo fetch, cache, WorkManager refresh, graceful offline state.
 7. **Polish** — haptics, accessibility (TalkBack labels, font scaling), landscape/tablet, process-death safety, launch speed.

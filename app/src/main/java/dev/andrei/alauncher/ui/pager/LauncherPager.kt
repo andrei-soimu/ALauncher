@@ -1,5 +1,6 @@
 package dev.andrei.alauncher.ui.pager
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +26,7 @@ import dev.andrei.alauncher.data.favourites.DefaultFavourites
 import dev.andrei.alauncher.container
 import dev.andrei.alauncher.ui.drawer.DrawerScreen
 import dev.andrei.alauncher.ui.drawer.DrawerViewModel
+import dev.andrei.alauncher.ui.home.DockShortcut
 import dev.andrei.alauncher.ui.home.HomeScreen
 import dev.andrei.alauncher.ui.home.HomeViewModel
 import dev.andrei.alauncher.ui.theme.LauncherColors
@@ -51,6 +53,18 @@ fun LauncherPager(homePressed: Flow<Unit>) {
         HomeViewModel(context.container.appRepository, DefaultFavourites.packages(context))
     }
     val favourites by homeViewModel.favourites.collectAsStateWithLifecycle()
+
+    val torch = context.container.torch
+    val torchOn by torch.isOn.collectAsStateWithLifecycle()
+    val onShortcut: (DockShortcut) -> Unit = { shortcut ->
+        when (shortcut) {
+            DockShortcut.PHONE -> SystemIntents.openDialer(context)
+            DockShortcut.CAMERA -> SystemIntents.openCamera(context)
+            DockShortcut.TORCH -> if (!torch.toggle()) {
+                Toast.makeText(context, "Torch unavailable right now", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     var isDefault by remember { mutableStateOf(DefaultLauncher.isDefault(context)) }
     val requestDefault = rememberLauncherForActivityResult(
@@ -81,6 +95,10 @@ fun LauncherPager(homePressed: Flow<Unit>) {
                 onAppInfo = homeViewModel::openAppInfo,
                 onClockClick = { SystemIntents.openAlarms(context) },
                 onDateClick = { SystemIntents.openCalendar(context) },
+                dockShortcuts = DockShortcut.entries,
+                torchOn = torchOn,
+                torchAvailable = torch.isAvailable,
+                onShortcut = onShortcut,
                 isDefaultLauncher = isDefault,
                 onRequestDefault = { requestDefault.launch(DefaultLauncher.requestIntent(context)) },
             )
