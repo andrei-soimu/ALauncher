@@ -103,3 +103,7 @@ include the certificate's SHA-256, so people can confirm updates come from you.
 their own key. Android won't update an app across different signatures, so moving your
 phone from a sideloaded build to the Play or F-Droid version needs one uninstall
 (your launcher settings reset).
+
+## License
+
+AGPL-3.0. See [LICENSE](LICENSE).
