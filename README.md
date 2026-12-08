@@ -1,12 +1,72 @@
 # ALauncher
 
-A minimalist, text-only Android launcher: clock, date, weather, favourite apps by name,
-three shortcut buttons, and an A–Z list of all apps. See [docs/PLAN.md](docs/PLAN.md).
+A minimalist, text-only Android launcher. Your home screen shows the time, the date, the
+weather and the few apps you actually use, by name. No icons, no widgets, no clutter.
 
-Needs JDK 17+ (Android Studio's bundled JBR works) and the Android SDK. Examples below
-use `JAVA_HOME=/opt/android-studio/jbr`.
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="190" alt="Home screen: clock, date, weather, favourite apps and three shortcut buttons">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_all_apps.png" width="190" alt="All apps list with the A–Z index on the right">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_app_options.png" width="190" alt="Long-press menu: add to favourites, app info, uninstall">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_settings.png" width="190" alt="Settings: favourites and bottom shortcuts">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_settings_weather.png" width="190" alt="Settings: clock, weather and accent colour">
+</p>
 
-## Develop
+## Features
+
+- **Home:** large clock, date, current weather and up to 8 favourite apps, by name.
+- **Three shortcut buttons** at the bottom: Phone, Torch and Camera by default. Each one can
+  be swapped for Messages, Browser, Alarms, Calendar, Maps, Settings, or left empty.
+- **All apps:** swipe left for an alphabetical list with a `#`, A–Z index.
+- **Weather** from [Open-Meteo](https://open-meteo.com): type a city, or use your
+  approximate location. Celsius or Fahrenheit, or turn it off.
+- 12 or 24-hour clock, four accent colours, black (AMOLED-friendly) background.
+- Small (about 1.5 MB), no ads, no tracking, no account, no Google Play Services.
+
+## Install
+
+1. Download `alauncher-<version>.apk` from the
+   [latest release](https://github.com/andrei-soimu/ALauncher/releases/latest) on your phone
+   and open it. Android asks you to allow installs from your browser or file manager once.
+2. Press the Home button and choose **ALauncher**, then **Always**. You can change it any
+   time in Settings › Apps › Default apps › Home app.
+
+Updates install over the old version and keep your settings. To check a download, compare
+it with the release's `SHA256SUMS`, or with the GitHub CLI:
+
+```bash
+gh attestation verify alauncher-1.0.0.apk --repo andrei-soimu/ALauncher
+```
+
+## How to use
+
+| To | Do this |
+|---|---|
+| See all apps | Swipe from right to left. Swipe back or press Home to return. |
+| Jump to a letter | Tap the index on the right, or slide your finger along it. |
+| Add or remove a favourite, see app info, uninstall | Long-press an app's name. |
+| Open settings | Long-press an empty spot on the home screen. |
+| Reorder favourites, change the shortcut buttons | Settings. |
+| Open alarms / your calendar | Tap the clock / the date. |
+| Refresh the weather | Tap it. It also refreshes by itself when you return home and it is over 30 minutes old. |
+| Torch on or off | Tap the torch button; it lights up while the torch is on. |
+
+## Privacy
+
+ALauncher has no ads, analytics or accounts. The only network traffic is the weather:
+the city you search for, or your location rounded to about 1 km, is sent to Open-Meteo.
+Location permission is asked for only if you choose *Use my location*, and only
+approximate location is used. Turn weather off and the app makes no network requests.
+Details: [docs/PRIVACY.md](docs/PRIVACY.md).
+
+---
+
+## Development
+
+Plan and design notes: [docs/PLAN.md](docs/PLAN.md). Needs JDK 17+ (Android Studio's
+bundled JBR works) and the Android SDK. Examples below use
+`JAVA_HOME=/opt/android-studio/jbr`.
+
+### Develop
 
 ```bash
 JAVA_HOME=/opt/android-studio/jbr ./gradlew testDebugUnitTest installDebug
@@ -18,9 +78,9 @@ Make it the home app on an emulator or device:
 adb shell cmd role add-role-holder android.app.role.HOME dev.andrei.alauncher 0
 ```
 
-## Install on your phone
+### Install your own build on a phone
 
-### 1. Create your release key (once)
+#### 1. Create your release key (once)
 
 Keep this file and its passwords safe and backed up: **every future update must be signed
 with the same key**, and the same key can later be your Play Store *upload key*.
@@ -32,7 +92,7 @@ mkdir -p ~/keys && /opt/android-studio/jbr/bin/keytool -genkeypair -v -keystore 
 Then copy `keystore.properties.example` to `keystore.properties` (git-ignored) and fill in
 the path and passwords.
 
-### 2. Connect the phone
+#### 2. Connect the phone
 
 On the phone: Settings › About phone › tap *Build number* 7 times, then
 Settings › System › Developer options › enable *USB debugging*. Plug it in and accept the
@@ -42,7 +102,7 @@ prompt. Check with:
 adb devices
 ```
 
-### 3. Build and install
+#### 3. Build and install
 
 ```bash
 JAVA_HOME=/opt/android-studio/jbr ./gradlew installRelease
@@ -51,7 +111,7 @@ JAVA_HOME=/opt/android-studio/jbr ./gradlew installRelease
 Then press Home on the phone and pick **ALauncher** (or Settings › Apps › Default apps ›
 Home app).
 
-## Release builds
+### Release builds
 
 | Command | Output | Use |
 |---|---|---|
@@ -61,7 +121,7 @@ Home app).
 Store listing text lives in `fastlane/metadata/android/en-US/` (the layout both F-Droid
 and Play's `fastlane supply` read). Privacy policy draft: [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## GitHub releases
+### GitHub releases
 
 Pushing a version tag builds a release-signed APK on GitHub Actions and publishes it,
 with `SHA256SUMS` and build provenance, as a GitHub release
