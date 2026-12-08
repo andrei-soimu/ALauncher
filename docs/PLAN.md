@@ -1,0 +1,97 @@
+# ALauncher — Development Plan
+
+A minimalist, text-first Android home screen. Design reference:
+https://claude.ai/artifact/GkwYEdC4bkzos7Afn316zU (Home + App drawer).
+
+## 1. Scope (v1)
+
+**Home**
+- Clock (`HH:mm`, 12/24h follows system setting), date `EEE, d MMM yyyy`.
+- Weather: icon + temperature + city.
+- Favourite apps: names only, user-chosen, user-ordered.
+- Bottom dock: 3 icon-only shortcuts, default **Phone**, **Torch** (toggle), **Camera**; each replaceable.
+- Swipe right → left opens the drawer. Back / swipe left → right returns.
+
+**App drawer**
+- All launchable apps, names only, sorted alphabetically (locale-aware).
+- Right-side index rail `# A…Z`; tap or drag across it to jump; empty letters dimmed.
+- Long-press an app: add/remove favourite, app info, uninstall.
+
+**Settings** (long-press on empty Home area)
+- Pick / reorder favourites, pick the 3 dock shortcuts, 12/24h override, °C/°F, weather on/off, accent colour.
+
+**Out of scope for v1:** widgets, icon packs, folders, notifications badges, search bar, wallpaper picker, work-profile apps (v1.1).
+
+## 2. Tech stack
+
+| Area | Choice | Why |
+|---|---|---|
+| Language / UI | Kotlin + Jetpack Compose (Material 3, custom dark theme) | Text-only UI is trivial in Compose; fast iteration |
+| Min / target SDK | minSdk 26 (Android 8), target 36, compile 37.1 (required by current AndroidX) | `CameraManager.setTorchMode`, adaptive icons; covers ~97% of devices |
+| Architecture | Single activity, MVVM, `StateFlow` + Compose | Small app, no need for more |
+| DI | Manual (an `AppContainer`) | Avoid Hilt overhead at this size |
+| Persistence | Jetpack DataStore (Preferences) | Favourites, dock config, settings |
+| Weather | Open-Meteo API (free, no key) + Ktor/OkHttp + kotlinx.serialization | No API key to ship |
+| Location | Coarse location (`ACCESS_COARSE_LOCATION`) via FusedLocation, or manual city entry | City name via Android `Geocoder` |
+| Background refresh | WorkManager, every 30–60 min | Weather cache, battery friendly |
+| Build | Gradle 9.5 wrapper, Kotlin DSL + version catalog, AGP 9.3 (built-in Kotlin), Kotlin 2.5 | Standard |
+
+## 3. Key Android mechanics
+
+- **Being a launcher:** activity with `ACTION_MAIN` + `CATEGORY_HOME` + `CATEGORY_DEFAULT`; `launchMode="singleTask"`, `stateNotNeeded`, `excludeFromRecents`. Prompt user to set as default via `RoleManager.ROLE_HOME` (API 29+) or `Settings.ACTION_HOME_SETTINGS`.
+- **App list:** `LauncherApps.getActivityList(null, user)` (handles profiles, no `QUERY_ALL_PACKAGES` needed). Listen with `LauncherApps.Callback` for install/remove/update.
+- **Launching:** `LauncherApps.startMainActivity(component, user, …)`.
+- **Phone / Camera shortcuts:** `Intent.ACTION_DIAL`; `MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA`.
+- **Torch:** `CameraManager.setTorchMode(cameraId, on)` + `TorchCallback` to keep the button state in sync. No CAMERA permission needed.
+- **Clock:** recompose on `ACTION_TIME_TICK` / `TIME_CHANGED` / `TIMEZONE_CHANGED` broadcasts (not a 1 s timer).
+- **Gestures:** `HorizontalPager` (2 pages: Home, Drawer) or a custom `draggable` — pager is simplest and gives the swipe for free. Home button press while in drawer → back to Home page.
+- **Edge-to-edge**, transparent system bars, black background (AMOLED).
+
+## 4. Project structure
+
+```
+app/src/main/java/.../alauncher/
+  MainActivity.kt
+  AppContainer.kt
+  data/
+    apps/       AppRepository (LauncherApps wrapper), AppEntry model
+    prefs/      SettingsRepository (DataStore)
+    weather/    WeatherRepository, OpenMeteoApi, LocationProvider, WeatherWorker
+    torch/      TorchController
+  ui/
+    theme/      Colors, Type (Inter), Theme
+    home/       HomeScreen, ClockBlock, WeatherRow, FavouritesList, Dock, HomeViewModel
+    drawer/     DrawerScreen, AlphabetRail, DrawerViewModel
+    settings/   SettingsScreen, FavouritesPicker, DockPicker
+    pager/      LauncherPager
+```
+
+## 5. Milestones
+
+1. ✅ **Skeleton** — Gradle project, Compose theme (black, Inter, accent), HOME intent filter, installs and can be set as default launcher on the emulator.
+2. **App drawer** — load/sort apps, launch on tap, live updates on install/uninstall, `#A–Z` rail with tap + drag scrolling.
+3. **Home** — clock + date with broadcast updates, favourites list (hard-coded first), swipe pager between Home ↔ Drawer, Home-button behaviour.
+4. **Dock** — Phone, Torch (with state sync), Camera.
+5. **Persistence + settings** — DataStore; long-press in drawer to favourite; settings screen for favourites order and dock shortcuts.
+6. **Weather** — location permission flow / manual city, Open-Meteo fetch, cache, WorkManager refresh, graceful offline state.
+7. **Polish** — haptics, accessibility (TalkBack labels, font scaling), landscape/tablet, process-death safety, launch speed.
+8. **Release** — app icon, R8/minify, signing config, Play Store listing (or F-Droid), privacy policy (location use).
+
+## 6. Testing
+
+- Unit: sorting/grouping (incl. accents, digits → `#`), settings repository, weather parsing.
+- Compose UI tests: rail jump, pager swipe, torch toggle state.
+- Manual on emulator (`Medium_Phone_API_37.0`) + one real device (torch needs real hardware).
+
+## 7. Environment notes
+
+- Android SDK found at `~/Android/Sdk` (platforms 34–37, build-tools 36). Set `ANDROID_HOME`.
+- `java` on PATH is **JDK 8** — AGP 9 needs **JDK 17+**. Build with Android Studio's bundled JBR: `JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleDebug`.
+- AGP 9.5 needs Gradle 9.6; staying on AGP 9.3.1 with the cached Gradle 9.5.0 for now.
+- Emulator AVD: `Medium_Phone_API_37.0`.
+
+## 8. Open decisions
+
+- Package name / applicationId (proposed: `dev.andrei.alauncher`).
+- Weather: automatic location vs. manual city only (manual avoids a permission).
+- Distribution: Play Store, F-Droid, or personal sideload.
