@@ -1,0 +1,82 @@
+package dev.andrei.alauncher.ui.pager
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.andrei.alauncher.DefaultLauncher
+import dev.andrei.alauncher.container
+import dev.andrei.alauncher.ui.drawer.DrawerScreen
+import dev.andrei.alauncher.ui.drawer.DrawerViewModel
+import dev.andrei.alauncher.ui.home.HomeScreen
+import dev.andrei.alauncher.ui.theme.LauncherColors
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+
+private const val PAGE_HOME = 0
+private const val PAGE_DRAWER = 1
+
+/**
+ * Two pages: Home (0) and the app drawer (1). Swiping right-to-left opens the drawer.
+ * [homePressed] emits when the Home button is pressed while we are already in front.
+ */
+@Composable
+fun LauncherPager(homePressed: Flow<Unit>) {
+    val context = LocalContext.current
+    val pager = rememberPagerState(pageCount = { 2 })
+    val scope = rememberCoroutineScope()
+
+    val drawerViewModel: DrawerViewModel = viewModel { DrawerViewModel(context.container.appRepository) }
+    val drawerState by drawerViewModel.state.collectAsStateWithLifecycle()
+
+    var isDefault by remember { mutableStateOf(DefaultLauncher.isDefault(context)) }
+    val requestDefault = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { isDefault = DefaultLauncher.isDefault(context) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { isDefault = DefaultLauncher.isDefault(context) }
+
+    LaunchedEffect(homePressed) {
+        homePressed.collect { pager.animateScrollToPage(PAGE_HOME) }
+    }
+    // Returning to the launcher after opening an app: always land on Home.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { scope.launch { pager.scrollToPage(PAGE_HOME) } }
+
+    // Back from the drawer returns Home; on Home, back does nothing (nowhere to go).
+    BackHandler(enabled = true) {
+        if (pager.currentPage != PAGE_HOME) scope.launch { pager.animateScrollToPage(PAGE_HOME) }
+    }
+
+    HorizontalPager(
+        state = pager,
+        beyondViewportPageCount = 1,
+        modifier = Modifier.background(LauncherColors.Background),
+    ) { page ->
+        when (page) {
+            PAGE_HOME -> HomeScreen(
+                isDefaultLauncher = isDefault,
+                onRequestDefault = { requestDefault.launch(DefaultLauncher.requestIntent(context)) },
+            )
+            PAGE_DRAWER -> DrawerScreen(
+                state = drawerState,
+                onLaunch = drawerViewModel::launch,
+                onAppInfo = drawerViewModel::openAppInfo,
+                onUninstall = drawerViewModel::uninstall,
+            )
+        }
+    }
+}

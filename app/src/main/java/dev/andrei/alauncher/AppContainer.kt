@@ -1,0 +1,23 @@
+package dev.andrei.alauncher
+
+import android.app.Application
+import android.content.Context
+import dev.andrei.alauncher.data.apps.AppRepository
+
+/** Manual dependency container; one per process. */
+class AppContainer(context: Context) {
+    val appRepository = AppRepository(context.applicationContext)
+}
+
+class LauncherApplication : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}
+
+val Context.container: AppContainer
+    get() = (applicationContext as LauncherApplication).container

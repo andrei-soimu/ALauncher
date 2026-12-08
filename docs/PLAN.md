@@ -39,7 +39,7 @@ https://claude.ai/artifact/GkwYEdC4bkzos7Afn316zU (Home + App drawer).
 ## 3. Key Android mechanics
 
 - **Being a launcher:** activity with `ACTION_MAIN` + `CATEGORY_HOME` + `CATEGORY_DEFAULT`; `launchMode="singleTask"`, `stateNotNeeded`, `excludeFromRecents`. Prompt user to set as default via `RoleManager.ROLE_HOME` (API 29+) or `Settings.ACTION_HOME_SETTINGS`.
-- **App list:** `LauncherApps.getActivityList(null, user)` (handles profiles, no `QUERY_ALL_PACKAGES` needed). Listen with `LauncherApps.Callback` for install/remove/update.
+- **App list:** `LauncherApps.getActivityList(null, user)` (handles profiles, no `QUERY_ALL_PACKAGES` needed). Requires a `<queries>` entry for `MAIN`/`LAUNCHER` in the manifest, otherwise Android 11+ hides most apps. Listen with `LauncherApps.Callback` for install/remove/update.
 - **Launching:** `LauncherApps.startMainActivity(component, user, …)`.
 - **Phone / Camera shortcuts:** `Intent.ACTION_DIAL`; `MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA`.
 - **Torch:** `CameraManager.setTorchMode(cameraId, on)` + `TorchCallback` to keep the button state in sync. No CAMERA permission needed.
@@ -69,8 +69,8 @@ app/src/main/java/.../alauncher/
 ## 5. Milestones
 
 1. ✅ **Skeleton** — Gradle project, Compose theme (black, Inter, accent), HOME intent filter, installs and can be set as default launcher on the emulator.
-2. **App drawer** — load/sort apps, launch on tap, live updates on install/uninstall, `#A–Z` rail with tap + drag scrolling.
-3. **Home** — clock + date with broadcast updates, favourites list (hard-coded first), swipe pager between Home ↔ Drawer, Home-button behaviour.
+2. ✅ **App drawer** — load/sort apps, launch on tap, live updates on install/uninstall, `#A–Z` rail with tap + drag scrolling.
+3. **Home** — clock + date with broadcast updates, favourites list (hard-coded first). (Swipe pager and Home-button behaviour already landed with milestone 2.)
 4. **Dock** — Phone, Torch (with state sync), Camera.
 5. **Persistence + settings** — DataStore; long-press in drawer to favourite; settings screen for favourites order and dock shortcuts.
 6. **Weather** — location permission flow / manual city, Open-Meteo fetch, cache, WorkManager refresh, graceful offline state.
