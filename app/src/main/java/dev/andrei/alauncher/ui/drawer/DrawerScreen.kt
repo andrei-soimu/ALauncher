@@ -1,5 +1,8 @@
 package dev.andrei.alauncher.ui.drawer
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import dev.andrei.alauncher.ui.theme.LocalAccent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -95,11 +98,13 @@ fun DrawerScreen(
             item(key = "title") {
                 Text(
                     text = "ALL APPS",
+                    modifier = Modifier
+                        .padding(bottom = 12.dp)
+                        .semantics { heading() },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 1.5.sp,
                     color = LauncherColors.TextMuted,
-                    modifier = Modifier.padding(bottom = 12.dp),
                 )
             }
             items(state.rows, key = { it.key }, contentType = { it::class }) { row ->
@@ -142,7 +147,9 @@ private fun SectionHeader(letter: String, active: Boolean) {
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
         color = if (active) LocalAccent.current else LauncherColors.TextMuted,
-        modifier = Modifier.padding(top = 14.dp, bottom = 2.dp),
+        modifier = Modifier
+            .padding(top = 14.dp, bottom = 2.dp)
+            .semantics { heading() },
     )
 }
 
@@ -170,6 +177,8 @@ private fun AppRow(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = "Open",
                     onClick = { onLaunch(app) },
                     onLongClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)

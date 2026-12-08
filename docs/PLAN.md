@@ -74,7 +74,7 @@ app/src/main/java/.../alauncher/
 4. ✅ **Dock** — Phone, Torch (with state sync), Camera.
 5. ✅ **Persistence + settings** — DataStore; long-press in drawer/Home to add/remove favourites (max 8); settings screen (long-press empty Home) for favourites order, the 3 dock shortcuts (Phone, Torch, Camera, Messages, Browser, Alarms, Calendar, Maps, Settings, Empty), 12/24h, accent colour. °C/°F and weather on/off land with milestone 6.
 6. ✅ **Weather** — both sources: typed city (Open-Meteo geocoding search) or device location (approximate, permission asked only when chosen). Open-Meteo fetch, on-disk cache of the last reading, refresh when Home resumes and data is >30 min old (no WorkManager needed), tap to refresh, °C/°F, on/off.
-7. **Polish** — haptics, accessibility (TalkBack labels, font scaling), landscape/tablet, process-death safety, launch speed.
+7. ✅ **Polish** — Home adapts (favourites scroll when they don't fit; two-column landscape), A–Z rail shrinks to fit short screens, TalkBack headings/roles/labels, settings wrap at large font, launcher handles font/locale/density changes without restarting and always (re)starts on Home, Home presses during startup aren't lost. Release build with R8 verified (1.5 MB). Not done: bundling the Inter font from the design (uses the system font).
 8. **Release** — app icon, R8/minify, signing config, Play Store listing (or F-Droid), privacy policy (location use).
 
 ## 6. Testing

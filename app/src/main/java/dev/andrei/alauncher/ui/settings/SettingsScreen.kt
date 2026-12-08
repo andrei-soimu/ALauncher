@@ -1,5 +1,6 @@
 package dev.andrei.alauncher.ui.settings
 
+import androidx.compose.ui.semantics.heading
 import dev.andrei.alauncher.data.weather.TemperatureUnit
 import dev.andrei.alauncher.data.prefs.WeatherMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -301,7 +303,9 @@ private fun SectionTitle(text: String) {
         fontWeight = FontWeight.Medium,
         letterSpacing = 1.5.sp,
         color = LauncherColors.TextMuted,
-        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
+        modifier = Modifier
+            .padding(top = 32.dp, bottom = 8.dp)
+            .semantics { heading() },
     )
 }
 
@@ -426,11 +430,13 @@ private fun SettingRow(label: String, value: String, icon: @Composable () -> Uni
 @Composable
 private fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     val accent = LocalAccent.current
-    Row(
+    // Wraps onto a second line at large font sizes instead of running off screen.
+    FlowRow(
         modifier = Modifier
             .padding(vertical = 8.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option ->
             val isSelected = option == selected

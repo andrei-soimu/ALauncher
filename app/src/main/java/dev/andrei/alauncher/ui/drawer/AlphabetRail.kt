@@ -1,5 +1,7 @@
 package dev.andrei.alauncher.ui.drawer
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import dev.andrei.alauncher.ui.theme.LocalAccent
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -63,47 +65,52 @@ fun AlphabetRail(
         currentOnLetter(letters[target])
     }
 
-    Column(
-        modifier = modifier
-            .width(44.dp)
-            .onSizeChanged { railHeight = it.height.coerceAtLeast(1) }
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = { lastPicked = -1; pickAt(it.y) })
-            }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = { lastPicked = -1; pickAt(it.y) },
-                    onVerticalDrag = { change, _ -> change.consume(); pickAt(change.position.y) },
-                )
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        letters.forEach { letter ->
-            val has = letter in available
-            val isActive = letter == active
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .semantics {
-                        if (has) {
-                            role = Role.Button
-                            contentDescription = "Jump to $letter"
-                            onClick { onLetter(letter); true }
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = letter,
-                    fontSize = 12.sp,
-                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                    color = when {
-                        isActive -> accent
-                        has -> LauncherColors.TextRail
-                        else -> LauncherColors.Disabled
-                    },
-                )
+    // 22dp per letter when there's room; shrink to fit short screens (landscape).
+    BoxWithConstraints(modifier) {
+        val letterHeight = minOf(22.dp, maxHeight / letters.size)
+        val letterFont = with(LocalDensity.current) { (letterHeight * 0.7f).toSp() }.let { if (it.value > 12f) 12.sp else it }
+        Column(
+            modifier = Modifier
+                .width(44.dp)
+                .onSizeChanged { railHeight = it.height.coerceAtLeast(1) }
+                .pointerInput(Unit) {
+                    detectTapGestures(onPress = { lastPicked = -1; pickAt(it.y) })
+                }
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { lastPicked = -1; pickAt(it.y) },
+                        onVerticalDrag = { change, _ -> change.consume(); pickAt(change.position.y) },
+                    )
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            letters.forEach { letter ->
+                val has = letter in available
+                val isActive = letter == active
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(letterHeight)
+                        .semantics {
+                            if (has) {
+                                role = Role.Button
+                                contentDescription = "Jump to $letter"
+                                onClick { onLetter(letter); true }
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = letter,
+                        fontSize = letterFont,
+                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                        color = when {
+                            isActive -> accent
+                            has -> LauncherColors.TextRail
+                            else -> LauncherColors.Disabled
+                        },
+                    )
+                }
             }
         }
     }

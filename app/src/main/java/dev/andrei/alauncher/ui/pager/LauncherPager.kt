@@ -7,7 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +47,8 @@ private const val PAGE_DRAWER = 1
 fun LauncherPager(settings: LauncherSettings, homePressed: Flow<Unit>) {
     val context = LocalContext.current
     val container = context.container
-    val pager = rememberPagerState(pageCount = { 2 })
+    // Not saveable on purpose: whenever the launcher is (re)created it starts on Home.
+    val pager = remember { PagerState(currentPage = PAGE_HOME) { 2 } }
     val scope = rememberCoroutineScope()
 
     val drawerViewModel: DrawerViewModel = viewModel { DrawerViewModel(container.appRepository, container.settings) }

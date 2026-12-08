@@ -1,5 +1,13 @@
 package dev.andrei.alauncher.ui.home
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import dev.andrei.alauncher.data.weather.TemperatureUnit
 import dev.andrei.alauncher.data.weather.WeatherUi
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -67,7 +75,49 @@ fun HomeScreen(
     val clock by rememberClockText(clockFormat)
     val haptics = LocalHapticFeedback.current
 
-    Column(
+    val header: @Composable () -> Unit = {
+        Column {
+            Text(
+                text = clock.time,
+                color = LauncherColors.Text,
+                fontSize = 76.sp,
+                lineHeight = 80.sp,
+                fontWeight = FontWeight.ExtraLight,
+                letterSpacing = (-2).sp,
+                style = TextStyle(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .clickable(onClickLabel = "Open alarms", role = Role.Button, onClick = onClockClick),
+            )
+            Text(
+                text = clock.date,
+                color = LauncherColors.TextSecondary,
+                fontSize = 17.sp,
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .clickable(onClickLabel = "Open calendar", role = Role.Button, onClick = onDateClick),
+            )
+            if (showWeather) {
+                WeatherRow(
+                    ui = weather,
+                    unit = temperatureUnit,
+                    onRefresh = onRefreshWeather,
+                    onSetup = onOpenSettings,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+    }
+
+    // Scrolls only when it doesn't fit (large font, 8 favourites, landscape).
+    val favouriteList: @Composable (Modifier) -> Unit = { mod ->
+        Column(mod.verticalScroll(rememberScrollState())) {
+            favourites.forEach { app -> FavouriteRow(app, onLaunch, onAppInfo, onRemoveFavourite) }
+        }
+    }
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(LauncherColors.Background)
@@ -78,60 +128,51 @@ fun HomeScreen(
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onOpenSettings()
                 })
-            }
-            .padding(start = 32.dp, end = 32.dp, top = 48.dp, bottom = 32.dp),
+            },
     ) {
-        Text(
-            text = clock.time,
-            color = LauncherColors.Text,
-            fontSize = 76.sp,
-            lineHeight = 80.sp,
-            fontWeight = FontWeight.ExtraLight,
-            letterSpacing = (-2).sp,
-            style = TextStyle(fontFeatureSettings = "tnum"),
-            modifier = Modifier.clickable(onClickLabel = "Open alarms", role = Role.Button, onClick = onClockClick),
-        )
-        Text(
-            text = clock.date,
-            color = LauncherColors.TextSecondary,
-            fontSize = 17.sp,
+        val landscape = maxWidth > maxHeight && maxHeight < 600.dp
+        val short = maxHeight < 640.dp
+        Column(
             modifier = Modifier
-                .padding(top = 6.dp)
-                .clickable(onClickLabel = "Open calendar", role = Role.Button, onClick = onDateClick),
-        )
+                .fillMaxSize()
+                .padding(
+                    start = 32.dp,
+                    end = 32.dp,
+                    top = if (landscape) 16.dp else 48.dp,
+                    bottom = if (landscape) 12.dp else 32.dp,
+                ),
+        ) {
+            if (landscape) {
+                Row(Modifier.weight(1f)) {
+                    Box(Modifier.weight(1f)) { header() }
+                    favouriteList(Modifier.weight(1f))
+                }
+            } else {
+                header()
+                Spacer(Modifier.height(if (short) 24.dp else 56.dp))
+                favouriteList(Modifier.weight(1f))
+            }
 
-        if (showWeather) {
-            WeatherRow(
-                ui = weather,
-                unit = temperatureUnit,
-                onRefresh = onRefreshWeather,
-                onSetup = onOpenSettings,
-                modifier = Modifier.padding(top = 8.dp),
+            if (!isDefaultLauncher) {
+                TextButton(onClick = onRequestDefault, modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text(
+                        text = stringResource(R.string.set_default_launcher),
+                        color = LocalAccent.current,
+                        fontSize = 15.sp,
+                    )
+                }
+            }
+
+            Dock(
+                actions = dockActions,
+                torchOn = torchOn,
+                torchAvailable = torchAvailable,
+                onAction = onDockAction,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .widthIn(max = 420.dp),
             )
         }
-
-        Spacer(Modifier.height(56.dp))
-
-        favourites.forEach { app -> FavouriteRow(app, onLaunch, onAppInfo, onRemoveFavourite) }
-
-        Spacer(Modifier.weight(1f))
-
-        if (!isDefaultLauncher) {
-            TextButton(onClick = onRequestDefault, modifier = Modifier.padding(bottom = 16.dp)) {
-                Text(
-                    text = stringResource(R.string.set_default_launcher),
-                    color = LocalAccent.current,
-                    fontSize = 15.sp,
-                )
-            }
-        }
-
-        Dock(
-            actions = dockActions,
-            torchOn = torchOn,
-            torchAvailable = torchAvailable,
-            onAction = onDockAction,
-        )
     }
 }
 
@@ -156,6 +197,8 @@ private fun FavouriteRow(
             modifier = Modifier
                 .heightIn(min = 52.dp)
                 .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = "Open",
                     onClick = { onLaunch(app) },
                     onLongClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)

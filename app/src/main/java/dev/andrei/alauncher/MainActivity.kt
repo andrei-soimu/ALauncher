@@ -12,15 +12,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andrei.alauncher.data.prefs.AccentColor
 import dev.andrei.alauncher.ui.pager.LauncherPager
 import dev.andrei.alauncher.ui.theme.ALauncherTheme
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 
 class MainActivity : ComponentActivity() {
 
-    private val homePressed = MutableSharedFlow<Unit>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+    // Conflated channel: a Home press that arrives before Compose is collecting is kept, not lost.
+    private val homePressed = Channel<Unit>(Channel.CONFLATED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -33,7 +31,7 @@ class MainActivity : ComponentActivity() {
             ALauncherTheme(accent = Color(settings?.accent?.argb ?: AccentColor.AMBER.argb)) {
                 // Settings load in a few ms; render nothing (black window) until then so
                 // Home never flashes defaults.
-                settings?.let { LauncherPager(it, homePressed) }
+                settings?.let { LauncherPager(it, homePressed.receiveAsFlow()) }
             }
         }
     }
@@ -41,6 +39,6 @@ class MainActivity : ComponentActivity() {
     /** singleTask: pressing Home while we are in front delivers a new HOME intent here. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) homePressed.tryEmit(Unit)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) homePressed.trySend(Unit)
     }
 }

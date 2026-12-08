@@ -1,5 +1,9 @@
 package dev.andrei.alauncher.ui.home
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -52,9 +56,16 @@ fun WeatherRow(
     }
 
     val parts = listOf(unit.format(weather.temperatureC), weather.placeName).filter { it.isNotBlank() }
+    val spoken = listOf(weather.condition.description, unit.format(weather.temperatureC).replace("°", " degrees"), weather.placeName)
+        .filter { it.isNotBlank() }.joinToString(", ")
     Row(
         modifier = modifier
             .heightIn(min = 32.dp)
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                role = Role.Button
+                onClick(label = "Refresh weather") { onRefresh(); true }
+            }
             .clickable(onClickLabel = "Refresh weather", role = Role.Button, onClick = onRefresh),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
