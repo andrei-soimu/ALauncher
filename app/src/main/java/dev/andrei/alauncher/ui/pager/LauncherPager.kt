@@ -20,10 +20,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.andrei.alauncher.DefaultLauncher
+import dev.andrei.alauncher.SystemIntents
+import dev.andrei.alauncher.data.favourites.DefaultFavourites
 import dev.andrei.alauncher.container
 import dev.andrei.alauncher.ui.drawer.DrawerScreen
 import dev.andrei.alauncher.ui.drawer.DrawerViewModel
 import dev.andrei.alauncher.ui.home.HomeScreen
+import dev.andrei.alauncher.ui.home.HomeViewModel
 import dev.andrei.alauncher.ui.theme.LauncherColors
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -43,6 +46,11 @@ fun LauncherPager(homePressed: Flow<Unit>) {
 
     val drawerViewModel: DrawerViewModel = viewModel { DrawerViewModel(context.container.appRepository) }
     val drawerState by drawerViewModel.state.collectAsStateWithLifecycle()
+
+    val homeViewModel: HomeViewModel = viewModel {
+        HomeViewModel(context.container.appRepository, DefaultFavourites.packages(context))
+    }
+    val favourites by homeViewModel.favourites.collectAsStateWithLifecycle()
 
     var isDefault by remember { mutableStateOf(DefaultLauncher.isDefault(context)) }
     val requestDefault = rememberLauncherForActivityResult(
@@ -68,6 +76,11 @@ fun LauncherPager(homePressed: Flow<Unit>) {
     ) { page ->
         when (page) {
             PAGE_HOME -> HomeScreen(
+                favourites = favourites,
+                onLaunch = homeViewModel::launch,
+                onAppInfo = homeViewModel::openAppInfo,
+                onClockClick = { SystemIntents.openAlarms(context) },
+                onDateClick = { SystemIntents.openCalendar(context) },
                 isDefaultLauncher = isDefault,
                 onRequestDefault = { requestDefault.launch(DefaultLauncher.requestIntent(context)) },
             )
