@@ -49,9 +49,10 @@ class AppRepository(private val context: Context) {
         scope.launch {
             val ownPackage = context.packageName
             val entries = userManager.userProfiles.flatMap { user ->
+                val serial = userManager.getSerialNumberForUser(user)
                 launcherApps.getActivityList(null, user)
                     .filter { it.componentName.packageName != ownPackage }
-                    .map { AppEntry(it.label.toString(), it.componentName, user) }
+                    .map { AppEntry(it.label.toString(), it.componentName, user, serial) }
             }
             _apps.value = AppSections.sort(entries) { it.label }
         }

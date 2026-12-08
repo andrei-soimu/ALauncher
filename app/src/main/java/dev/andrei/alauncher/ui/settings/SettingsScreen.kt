@@ -1,0 +1,348 @@
+package dev.andrei.alauncher.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import dev.andrei.alauncher.data.apps.AppEntry
+import dev.andrei.alauncher.data.dock.DockAction
+import dev.andrei.alauncher.data.prefs.AccentColor
+import dev.andrei.alauncher.data.prefs.ClockFormatPref
+import dev.andrei.alauncher.data.prefs.LauncherSettings
+import dev.andrei.alauncher.ui.home.DockIcons
+import dev.andrei.alauncher.ui.theme.LauncherColors
+import dev.andrei.alauncher.ui.theme.LocalAccent
+import dev.andrei.alauncher.ui.theme.UiIcons
+
+private val SLOT_NAMES = listOf("Left", "Middle", "Right")
+
+@Composable
+fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val insets = WindowInsets.safeDrawing.asPaddingValues()
+    var pickingApp by remember { mutableStateOf(false) }
+    var pickingSlot by remember { mutableStateOf<Int?>(null) }
+    val s = state.settings
+
+    LazyColumn(
+        // Clip below the status bar so rows don't scroll under the system clock.
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LauncherColors.Background)
+            .padding(top = insets.calculateTopPadding()),
+        contentPadding = PaddingValues(
+            start = 24.dp,
+            end = 24.dp,
+            top = 16.dp,
+            bottom = insets.calculateBottomPadding() + 32.dp,
+        ),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(UiIcons.Back, contentDescription = "Back", tint = LauncherColors.Text)
+                }
+                Text("Settings", fontSize = 28.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text)
+            }
+        }
+
+        // Favourites
+        item { SectionTitle("Favourites  ${state.favourites.size}/${LauncherSettings.MAX_FAVOURITES}") }
+        if (state.favourites.isEmpty()) {
+            item { Hint("No favourites yet. Add apps here or long-press one in the app list.") }
+        }
+        items(state.favourites, key = { it.key }) { app ->
+            val index = state.favourites.indexOf(app)
+            FavouriteEditRow(
+                app = app,
+                canMoveUp = index > 0,
+                canMoveDown = index < state.favourites.lastIndex,
+                onUp = { viewModel.moveFavourite(app, -1) },
+                onDown = { viewModel.moveFavourite(app, +1) },
+                onRemove = { viewModel.removeFavourite(app) },
+            )
+        }
+        if (state.favourites.size < LauncherSettings.MAX_FAVOURITES) {
+            item {
+                TextButton(onClick = { pickingApp = true }) {
+                    Icon(UiIcons.Plus, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Add app", color = LocalAccent.current, fontSize = 16.sp)
+                }
+            }
+        }
+
+        // Dock
+        item { SectionTitle("Bottom shortcuts") }
+        items(s.dock.size) { slot ->
+            val action = s.dock[slot]
+            SettingRow(
+                label = SLOT_NAMES.getOrElse(slot) { "Slot ${slot + 1}" },
+                value = action.label,
+                icon = { DockIcons.of(action)?.let { Icon(it, null, tint = LauncherColors.Text, modifier = Modifier.size(20.dp)) } },
+                onClick = { pickingSlot = slot },
+            )
+        }
+
+        // Clock
+        item { SectionTitle("Clock") }
+        item {
+            ChoiceRow(
+                options = ClockFormatPref.entries,
+                selected = s.clockFormat,
+                label = { it.label },
+                onSelect = viewModel::setClockFormat,
+            )
+        }
+
+        // Accent
+        item { SectionTitle("Accent colour") }
+        item {
+            Row(
+                modifier = Modifier
+                    .padding(vertical = 8.dp)
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                AccentColor.entries.forEach { accent ->
+                    val selected = accent == s.accent
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .selectable(selected = selected, role = Role.RadioButton) { viewModel.setAccent(accent) }
+                            .semantics { contentDescription = accent.label }
+                            .border(2.dp, if (selected) LauncherColors.Text else Color.Transparent, CircleShape)
+                            .padding(6.dp)
+                            .background(Color(accent.argb), CircleShape),
+                    )
+                }
+            }
+        }
+
+        item {
+            Hint(
+                "Tip: long-press empty space on the home screen to open these settings.",
+                modifier = Modifier.padding(top = 32.dp),
+            )
+        }
+    }
+
+    if (pickingApp) {
+        AppPickerDialog(
+            apps = state.addable,
+            onPick = { viewModel.addFavourite(it); pickingApp = false },
+            onDismiss = { pickingApp = false },
+        )
+    }
+    pickingSlot?.let { slot ->
+        DockActionDialog(
+            title = "${SLOT_NAMES.getOrElse(slot) { "Slot" }} shortcut",
+            selected = s.dock[slot],
+            onPick = { viewModel.setDockSlot(slot, it); pickingSlot = null },
+            onDismiss = { pickingSlot = null },
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text.uppercase(),
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 1.5.sp,
+        color = LauncherColors.TextMuted,
+        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun Hint(text: String, modifier: Modifier = Modifier) {
+    Text(text, fontSize = 14.sp, color = LauncherColors.TextSecondary, modifier = modifier.padding(vertical = 8.dp))
+}
+
+@Composable
+private fun FavouriteEditRow(
+    app: AppEntry,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = app.label,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Light,
+            color = LauncherColors.Text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onUp, enabled = canMoveUp) {
+            Icon(UiIcons.Up, "Move ${app.label} up", tint = if (canMoveUp) LauncherColors.TextSecondary else LauncherColors.Disabled)
+        }
+        IconButton(onClick = onDown, enabled = canMoveDown) {
+            Icon(UiIcons.Down, "Move ${app.label} down", tint = if (canMoveDown) LauncherColors.TextSecondary else LauncherColors.Disabled)
+        }
+        IconButton(onClick = onRemove) {
+            Icon(UiIcons.Close, "Remove ${app.label}", tint = LauncherColors.TextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, value: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClickLabel = "Change $label", onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, fontSize = 18.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text, modifier = Modifier.weight(1f))
+        icon()
+        Spacer(Modifier.width(10.dp))
+        Text(value, fontSize = 16.sp, color = LauncherColors.TextSecondary)
+    }
+}
+
+@Composable
+private fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    val accent = LocalAccent.current
+    Row(
+        modifier = Modifier
+            .padding(vertical = 8.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { option ->
+            val isSelected = option == selected
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .border(1.dp, if (isSelected) accent else LauncherColors.Outline, RoundedCornerShape(22.dp))
+                    .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(option) }
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label(option), fontSize = 15.sp, color = if (isSelected) accent else LauncherColors.Text)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppPickerDialog(apps: List<AppEntry>, onPick: (AppEntry) -> Unit, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val insets = WindowInsets.safeDrawing.asPaddingValues()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(LauncherColors.Background)
+                .padding(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding()),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                IconButton(onClick = onDismiss) { Icon(UiIcons.Close, "Cancel", tint = LauncherColors.Text) }
+                Text("Add favourite", fontSize = 24.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text)
+            }
+            LazyColumn(contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp)) {
+                items(apps, key = { it.key }) { app ->
+                    Text(
+                        text = app.label,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Light,
+                        color = LauncherColors.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable { onPick(app) }
+                            .padding(vertical = 10.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockActionDialog(title: String, selected: DockAction, onPick: (DockAction) -> Unit, onDismiss: () -> Unit) {
+    val accent = LocalAccent.current
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .background(LauncherColors.Surface, RoundedCornerShape(20.dp))
+                .padding(vertical = 16.dp)
+                .selectableGroup(),
+        ) {
+            Text(title, fontSize = 20.sp, color = LauncherColors.Text, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            DockAction.entries.forEach { action ->
+                val isSelected = action == selected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(selected = isSelected, role = Role.RadioButton) { onPick(action) }
+                        .padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        DockIcons.of(action)?.let {
+                            Icon(it, null, tint = if (isSelected) accent else LauncherColors.TextSecondary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Text(action.label, fontSize = 17.sp, color = if (isSelected) accent else LauncherColors.Text)
+                }
+            }
+        }
+    }
+}

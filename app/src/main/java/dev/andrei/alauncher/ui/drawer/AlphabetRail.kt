@@ -1,5 +1,6 @@
 package dev.andrei.alauncher.ui.drawer
 
+import dev.andrei.alauncher.ui.theme.LocalAccent
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ fun AlphabetRail(
 ) {
     val letters = AppSections.ALPHABET
     val haptics = LocalHapticFeedback.current
+    val accent = LocalAccent.current
     var railHeight by remember { mutableIntStateOf(1) }
     val currentAvailable by rememberUpdatedState(available)
     val currentOnLetter by rememberUpdatedState(onLetter)
@@ -97,7 +99,7 @@ fun AlphabetRail(
                     fontSize = 12.sp,
                     fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
                     color = when {
-                        isActive -> LauncherColors.Accent
+                        isActive -> accent
                         has -> LauncherColors.TextRail
                         else -> LauncherColors.Disabled
                     },

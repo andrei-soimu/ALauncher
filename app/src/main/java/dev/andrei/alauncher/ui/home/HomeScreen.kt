@@ -1,5 +1,10 @@
 package dev.andrei.alauncher.ui.home
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import dev.andrei.alauncher.data.dock.DockAction
+import dev.andrei.alauncher.data.prefs.ClockFormatPref
+import dev.andrei.alauncher.ui.theme.LocalAccent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,23 +45,34 @@ fun HomeScreen(
     favourites: List<AppEntry>,
     onLaunch: (AppEntry) -> Unit,
     onAppInfo: (AppEntry) -> Unit,
+    onRemoveFavourite: (AppEntry) -> Unit,
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
-    dockShortcuts: List<DockShortcut>,
+    clockFormat: ClockFormatPref,
+    dockActions: List<DockAction>,
     torchOn: Boolean,
     torchAvailable: Boolean,
-    onShortcut: (DockShortcut) -> Unit,
+    onDockAction: (DockAction) -> Unit,
+    onOpenSettings: () -> Unit,
     isDefaultLauncher: Boolean,
     onRequestDefault: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val clock by rememberClockText()
+    val clock by rememberClockText(clockFormat)
+    val haptics = LocalHapticFeedback.current
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(LauncherColors.Background)
             .safeDrawingPadding()
+            // Long-press on empty space opens settings (rows and buttons consume their own presses).
+            .pointerInput(Unit) {
+                detectTapGestures(onLongPress = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onOpenSettings()
+                })
+            }
             .padding(start = 32.dp, end = 32.dp, top = 48.dp, bottom = 32.dp),
     ) {
         Text(
@@ -80,7 +96,7 @@ fun HomeScreen(
 
         Spacer(Modifier.height(64.dp))
 
-        favourites.forEach { app -> FavouriteRow(app, onLaunch, onAppInfo) }
+        favourites.forEach { app -> FavouriteRow(app, onLaunch, onAppInfo, onRemoveFavourite) }
 
         Spacer(Modifier.weight(1f))
 
@@ -88,17 +104,17 @@ fun HomeScreen(
             TextButton(onClick = onRequestDefault, modifier = Modifier.padding(bottom = 16.dp)) {
                 Text(
                     text = stringResource(R.string.set_default_launcher),
-                    color = LauncherColors.Accent,
+                    color = LocalAccent.current,
                     fontSize = 15.sp,
                 )
             }
         }
 
         Dock(
-            shortcuts = dockShortcuts,
+            actions = dockActions,
             torchOn = torchOn,
             torchAvailable = torchAvailable,
-            onShortcut = onShortcut,
+            onAction = onDockAction,
         )
     }
 }
@@ -109,6 +125,7 @@ private fun FavouriteRow(
     app: AppEntry,
     onLaunch: (AppEntry) -> Unit,
     onAppInfo: (AppEntry) -> Unit,
+    onRemoveFavourite: (AppEntry) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
@@ -133,6 +150,7 @@ private fun FavouriteRow(
                 .padding(vertical = 8.dp),
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(text = { Text("Remove from favourites") }, onClick = { menuOpen = false; onRemoveFavourite(app) })
             DropdownMenuItem(text = { Text("App info") }, onClick = { menuOpen = false; onAppInfo(app) })
         }
     }

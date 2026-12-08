@@ -6,6 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andrei.alauncher.data.prefs.AccentColor
+import dev.andrei.alauncher.data.prefs.LauncherSettings
 import dev.andrei.alauncher.ui.pager.LauncherPager
 import dev.andrei.alauncher.ui.theme.ALauncherTheme
 import kotlinx.coroutines.channels.BufferOverflow
@@ -25,8 +30,9 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            ALauncherTheme {
-                LauncherPager(homePressed)
+            val settings by container.settings.settings.collectAsStateWithLifecycle()
+            ALauncherTheme(accent = Color(settings?.accent?.argb ?: AccentColor.AMBER.argb)) {
+                LauncherPager(settings ?: LauncherSettings(), homePressed)
             }
         }
     }

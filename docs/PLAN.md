@@ -72,7 +72,7 @@ app/src/main/java/.../alauncher/
 2. ✅ **App drawer** — load/sort apps, launch on tap, live updates on install/uninstall, `#A–Z` rail with tap + drag scrolling.
 3. ✅ **Home** — clock + date with broadcast updates (tap clock → alarms, tap date → calendar), favourites defaulting to the system's default Messaging / Calendar / Maps / Email / Music / Browser apps. (Swipe pager and Home-button behaviour already landed with milestone 2.)
 4. ✅ **Dock** — Phone, Torch (with state sync), Camera.
-5. **Persistence + settings** — DataStore; long-press in drawer to favourite; settings screen for favourites order and dock shortcuts.
+5. ✅ **Persistence + settings** — DataStore; long-press in drawer/Home to add/remove favourites (max 8); settings screen (long-press empty Home) for favourites order, the 3 dock shortcuts (Phone, Torch, Camera, Messages, Browser, Alarms, Calendar, Maps, Settings, Empty), 12/24h, accent colour. °C/°F and weather on/off land with milestone 6.
 6. **Weather** — location permission flow / manual city, Open-Meteo fetch, cache, WorkManager refresh, graceful offline state.
 7. **Polish** — haptics, accessibility (TalkBack labels, font scaling), landscape/tablet, process-death safety, launch speed.
 8. **Release** — app icon, R8/minify, signing config, Play Store listing (or F-Droid), privacy policy (location use).

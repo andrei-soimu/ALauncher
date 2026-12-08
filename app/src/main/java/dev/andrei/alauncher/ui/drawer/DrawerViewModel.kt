@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dev.andrei.alauncher.data.apps.AppEntry
 import dev.andrei.alauncher.data.apps.AppRepository
 import dev.andrei.alauncher.data.apps.AppSections
+import dev.andrei.alauncher.data.prefs.FavouritesOps
+import dev.andrei.alauncher.data.prefs.LauncherSettings
+import dev.andrei.alauncher.data.prefs.SettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -23,7 +26,26 @@ data class DrawerState(
     val headerIndex: Map<String, Int> = emptyMap(),
 )
 
-class DrawerViewModel(private val repository: AppRepository) : ViewModel() {
+class DrawerViewModel(
+    private val repository: AppRepository,
+    private val settings: SettingsRepository,
+) : ViewModel() {
+
+    val favouriteKeys: StateFlow<Set<String>> = settings.settings
+        .map { it?.favourites.orEmpty().toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Returns false if favourites are already full. */
+    fun toggleFavourite(app: AppEntry): Boolean {
+        val keys = favouriteKeys.value
+        if (app.key in keys) {
+            settings.updateFavourites { FavouritesOps.remove(it, app.key) }
+            return true
+        }
+        if (keys.size >= LauncherSettings.MAX_FAVOURITES) return false
+        settings.updateFavourites { FavouritesOps.add(it, app.key) }
+        return true
+    }
 
     val state: StateFlow<DrawerState> = repository.apps
         .map { apps -> buildState(apps) }

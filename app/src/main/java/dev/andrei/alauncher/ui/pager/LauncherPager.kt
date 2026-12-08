@@ -1,5 +1,6 @@
 package dev.andrei.alauncher.ui.pager
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,13 +23,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.andrei.alauncher.DefaultLauncher
 import dev.andrei.alauncher.SystemIntents
-import dev.andrei.alauncher.data.favourites.DefaultFavourites
 import dev.andrei.alauncher.container
+import dev.andrei.alauncher.data.dock.DockAction
+import dev.andrei.alauncher.data.favourites.DefaultFavourites
+import dev.andrei.alauncher.data.prefs.LauncherSettings
 import dev.andrei.alauncher.ui.drawer.DrawerScreen
 import dev.andrei.alauncher.ui.drawer.DrawerViewModel
-import dev.andrei.alauncher.ui.home.DockShortcut
 import dev.andrei.alauncher.ui.home.HomeScreen
 import dev.andrei.alauncher.ui.home.HomeViewModel
+import dev.andrei.alauncher.ui.settings.SettingsActivity
 import dev.andrei.alauncher.ui.theme.LauncherColors
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -41,28 +44,28 @@ private const val PAGE_DRAWER = 1
  * [homePressed] emits when the Home button is pressed while we are already in front.
  */
 @Composable
-fun LauncherPager(homePressed: Flow<Unit>) {
+fun LauncherPager(settings: LauncherSettings, homePressed: Flow<Unit>) {
     val context = LocalContext.current
+    val container = context.container
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
 
-    val drawerViewModel: DrawerViewModel = viewModel { DrawerViewModel(context.container.appRepository) }
+    val drawerViewModel: DrawerViewModel = viewModel { DrawerViewModel(container.appRepository, container.settings) }
     val drawerState by drawerViewModel.state.collectAsStateWithLifecycle()
+    val favouriteKeys by drawerViewModel.favouriteKeys.collectAsStateWithLifecycle()
 
     val homeViewModel: HomeViewModel = viewModel {
-        HomeViewModel(context.container.appRepository, DefaultFavourites.packages(context))
+        HomeViewModel(container.appRepository, container.settings) { DefaultFavourites.packages(context) }
     }
     val favourites by homeViewModel.favourites.collectAsStateWithLifecycle()
 
-    val torch = context.container.torch
+    val torch = container.torch
     val torchOn by torch.isOn.collectAsStateWithLifecycle()
-    val onShortcut: (DockShortcut) -> Unit = { shortcut ->
-        when (shortcut) {
-            DockShortcut.PHONE -> SystemIntents.openDialer(context)
-            DockShortcut.CAMERA -> SystemIntents.openCamera(context)
-            DockShortcut.TORCH -> if (!torch.toggle()) {
-                Toast.makeText(context, "Torch unavailable right now", Toast.LENGTH_SHORT).show()
-            }
+    val onDockAction: (DockAction) -> Unit = { action ->
+        if (action == DockAction.TORCH) {
+            if (!torch.toggle()) Toast.makeText(context, "Torch unavailable right now", Toast.LENGTH_SHORT).show()
+        } else {
+            SystemIntents.open(context, action)
         }
     }
 
@@ -93,17 +96,30 @@ fun LauncherPager(homePressed: Flow<Unit>) {
                 favourites = favourites,
                 onLaunch = homeViewModel::launch,
                 onAppInfo = homeViewModel::openAppInfo,
+                onRemoveFavourite = homeViewModel::removeFavourite,
                 onClockClick = { SystemIntents.openAlarms(context) },
                 onDateClick = { SystemIntents.openCalendar(context) },
-                dockShortcuts = DockShortcut.entries,
+                clockFormat = settings.clockFormat,
+                dockActions = settings.dock,
                 torchOn = torchOn,
                 torchAvailable = torch.isAvailable,
-                onShortcut = onShortcut,
+                onDockAction = onDockAction,
+                onOpenSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
                 isDefaultLauncher = isDefault,
                 onRequestDefault = { requestDefault.launch(DefaultLauncher.requestIntent(context)) },
             )
             PAGE_DRAWER -> DrawerScreen(
                 state = drawerState,
+                favouriteKeys = favouriteKeys,
+                onToggleFavourite = { app ->
+                    if (!drawerViewModel.toggleFavourite(app)) {
+                        Toast.makeText(
+                            context,
+                            "Favourites are full (${LauncherSettings.MAX_FAVOURITES})",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
                 onLaunch = drawerViewModel::launch,
                 onAppInfo = drawerViewModel::openAppInfo,
                 onUninstall = drawerViewModel::uninstall,

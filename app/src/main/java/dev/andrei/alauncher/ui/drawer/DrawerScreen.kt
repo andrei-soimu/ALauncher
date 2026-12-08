@@ -1,5 +1,6 @@
 package dev.andrei.alauncher.ui.drawer
 
+import dev.andrei.alauncher.ui.theme.LocalAccent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -44,6 +45,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun DrawerScreen(
     state: DrawerState,
+    favouriteKeys: Set<String>,
+    onToggleFavourite: (AppEntry) -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onAppInfo: (AppEntry) -> Unit,
     onUninstall: (AppEntry) -> Unit,
@@ -102,7 +105,14 @@ fun DrawerScreen(
             items(state.rows, key = { it.key }, contentType = { it::class }) { row ->
                 when (row) {
                     is DrawerRow.Header -> SectionHeader(row.letter, row.letter == activeLetter)
-                    is DrawerRow.App -> AppRow(row.entry, onLaunch, onAppInfo, onUninstall)
+                    is DrawerRow.App -> AppRow(
+                        app = row.entry,
+                        isFavourite = row.entry.key in favouriteKeys,
+                        onToggleFavourite = onToggleFavourite,
+                        onLaunch = onLaunch,
+                        onAppInfo = onAppInfo,
+                        onUninstall = onUninstall,
+                    )
                 }
             }
         }
@@ -131,7 +141,7 @@ private fun SectionHeader(letter: String, active: Boolean) {
         text = letter,
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
-        color = if (active) LauncherColors.Accent else LauncherColors.TextMuted,
+        color = if (active) LocalAccent.current else LauncherColors.TextMuted,
         modifier = Modifier.padding(top = 14.dp, bottom = 2.dp),
     )
 }
@@ -140,6 +150,8 @@ private fun SectionHeader(letter: String, active: Boolean) {
 @Composable
 private fun AppRow(
     app: AppEntry,
+    isFavourite: Boolean,
+    onToggleFavourite: (AppEntry) -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onAppInfo: (AppEntry) -> Unit,
     onUninstall: (AppEntry) -> Unit,
@@ -168,6 +180,10 @@ private fun AppRow(
                 .padding(vertical = 10.dp),
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(if (isFavourite) "Remove from favourites" else "Add to favourites") },
+                onClick = { menuOpen = false; onToggleFavourite(app) },
+            )
             DropdownMenuItem(text = { Text("App info") }, onClick = { menuOpen = false; onAppInfo(app) })
             DropdownMenuItem(text = { Text("Uninstall") }, onClick = { menuOpen = false; onUninstall(app) })
         }

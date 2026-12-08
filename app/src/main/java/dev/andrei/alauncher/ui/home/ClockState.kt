@@ -1,5 +1,6 @@
 package dev.andrei.alauncher.ui.home
 
+import dev.andrei.alauncher.data.prefs.ClockFormatPref
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -17,10 +18,15 @@ import java.time.LocalDateTime
 
 data class ClockText(val time: String, val date: String)
 
-private fun snapshot(context: Context): ClockText {
+private fun snapshot(context: Context, format: ClockFormatPref): ClockText {
     val now = LocalDateTime.now()
+    val is24 = when (format) {
+        ClockFormatPref.SYSTEM -> DateFormat.is24HourFormat(context)
+        ClockFormatPref.H12 -> false
+        ClockFormatPref.H24 -> true
+    }
     return ClockText(
-        time = ClockFormat.time(now, DateFormat.is24HourFormat(context)),
+        time = ClockFormat.time(now, is24),
         date = ClockFormat.date(now),
     )
 }
@@ -30,13 +36,13 @@ private fun snapshot(context: Context): ClockText {
  * 12-24h changes. No polling timer.
  */
 @Composable
-fun rememberClockText(): State<ClockText> {
+fun rememberClockText(format: ClockFormatPref): State<ClockText> {
     val context = LocalContext.current
-    val state = remember { mutableStateOf(snapshot(context)) }
-    DisposableEffect(context) {
+    val state = remember { mutableStateOf(snapshot(context, format)) }
+    DisposableEffect(context, format) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
-                state.value = snapshot(context)
+                state.value = snapshot(context, format)
             }
         }
         val filter = IntentFilter().apply {
@@ -48,7 +54,7 @@ fun rememberClockText(): State<ClockText> {
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         // Catch up immediately (e.g. coming back after the screen was off).
-        state.value = snapshot(context)
+        state.value = snapshot(context, format)
         onDispose { context.unregisterReceiver(receiver) }
     }
     return state
