@@ -69,6 +69,12 @@ fun LauncherPager(settings: LauncherSettings, homePressed: Flow<Unit>) {
         }
     }
 
+    val weatherRepo = container.weather
+    val weather by weatherRepo.state.collectAsStateWithLifecycle()
+    // Refresh when the source changes, and (if stale) whenever Home comes back.
+    LaunchedEffect(settings.weatherEnabled, settings.weatherSourceKey) { weatherRepo.refresh(settings) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { weatherRepo.refresh(settings) }
+
     var isDefault by remember { mutableStateOf(DefaultLauncher.isDefault(context)) }
     val requestDefault = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -100,6 +106,10 @@ fun LauncherPager(settings: LauncherSettings, homePressed: Flow<Unit>) {
                 onClockClick = { SystemIntents.openAlarms(context) },
                 onDateClick = { SystemIntents.openCalendar(context) },
                 clockFormat = settings.clockFormat,
+                weather = weather,
+                showWeather = settings.weatherEnabled,
+                temperatureUnit = settings.temperatureUnit,
+                onRefreshWeather = { weatherRepo.refresh(settings, force = true) },
                 dockActions = settings.dock,
                 torchOn = torchOn,
                 torchAvailable = torch.isAvailable,

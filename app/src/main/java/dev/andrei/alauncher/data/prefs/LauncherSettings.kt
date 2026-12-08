@@ -1,6 +1,12 @@
 package dev.andrei.alauncher.data.prefs
 
 import dev.andrei.alauncher.data.dock.DockAction
+import dev.andrei.alauncher.data.weather.Place
+import dev.andrei.alauncher.data.weather.TemperatureUnit
+import java.util.Locale
+
+/** Where weather comes from: not set up yet, device location, or a typed city. */
+enum class WeatherMode { NONE, AUTO, CITY }
 
 enum class ClockFormatPref(val label: String) { SYSTEM("System"), H12("12-hour"), H24("24-hour") }
 
@@ -17,9 +23,25 @@ data class LauncherSettings(
     val dock: List<DockAction> = DockAction.DEFAULT,
     val clockFormat: ClockFormatPref = ClockFormatPref.SYSTEM,
     val accent: AccentColor = AccentColor.AMBER,
+    val weatherEnabled: Boolean = true,
+    val weatherMode: WeatherMode = WeatherMode.NONE,
+    val city: Place? = null,
+    val temperatureUnit: TemperatureUnit = defaultUnit(),
 ) {
+    /** Changes when the weather source changes, so cached weather for another place is dropped. */
+    val weatherSourceKey: String
+        get() = when (weatherMode) {
+            WeatherMode.NONE -> "none"
+            WeatherMode.AUTO -> "auto"
+            WeatherMode.CITY -> city?.let { "city:${it.latitude},${it.longitude}" } ?: "none"
+        }
+
     companion object {
         const val MAX_FAVOURITES = 8
+
+        /** Fahrenheit where it's the everyday unit, Celsius elsewhere. */
+        fun defaultUnit(country: String = Locale.getDefault().country): TemperatureUnit =
+            if (country in setOf("US", "LR", "MM", "BS", "BZ", "KY", "PW")) TemperatureUnit.FAHRENHEIT else TemperatureUnit.CELSIUS
     }
 }
 
@@ -39,6 +61,16 @@ object SettingsCodec {
         if (raw.isNullOrBlank()) return DockAction.DEFAULT
         val parsed = raw.split(",").map { name -> DockAction.entries.firstOrNull { it.name == name } ?: DockAction.NONE }
         return (parsed + List(DockAction.SLOTS) { DockAction.NONE }).take(DockAction.SLOTS)
+    }
+
+    fun encodePlace(place: Place): String = listOf(place.name, place.latitude, place.longitude, place.detail).joinToString("\t")
+
+    fun decodePlace(raw: String?): Place? {
+        val parts = raw?.split("\t") ?: return null
+        if (parts.size < 3) return null
+        val lat = parts[1].toDoubleOrNull() ?: return null
+        val lon = parts[2].toDoubleOrNull() ?: return null
+        return Place(parts[0], lat, lon, parts.getOrElse(3) { "" })
     }
 
     inline fun <reified E : Enum<E>> decodeEnum(raw: String?, default: E): E =

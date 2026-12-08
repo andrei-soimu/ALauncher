@@ -1,5 +1,7 @@
 package dev.andrei.alauncher.ui.home
 
+import dev.andrei.alauncher.data.weather.TemperatureUnit
+import dev.andrei.alauncher.data.weather.WeatherUi
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import dev.andrei.alauncher.data.dock.DockAction
@@ -49,6 +51,10 @@ fun HomeScreen(
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
     clockFormat: ClockFormatPref,
+    weather: WeatherUi,
+    showWeather: Boolean,
+    temperatureUnit: TemperatureUnit,
+    onRefreshWeather: () -> Unit,
     dockActions: List<DockAction>,
     torchOn: Boolean,
     torchAvailable: Boolean,
@@ -94,7 +100,17 @@ fun HomeScreen(
                 .clickable(onClickLabel = "Open calendar", role = Role.Button, onClick = onDateClick),
         )
 
-        Spacer(Modifier.height(64.dp))
+        if (showWeather) {
+            WeatherRow(
+                ui = weather,
+                unit = temperatureUnit,
+                onRefresh = onRefreshWeather,
+                onSetup = onOpenSettings,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+
+        Spacer(Modifier.height(56.dp))
 
         favourites.forEach { app -> FavouriteRow(app, onLaunch, onAppInfo, onRemoveFavourite) }
 

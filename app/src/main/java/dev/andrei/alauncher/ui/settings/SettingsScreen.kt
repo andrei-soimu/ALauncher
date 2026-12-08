@@ -1,5 +1,23 @@
 package dev.andrei.alauncher.ui.settings
 
+import dev.andrei.alauncher.data.weather.TemperatureUnit
+import dev.andrei.alauncher.data.prefs.WeatherMode
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.selection.toggleable
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +82,16 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
     var pickingApp by remember { mutableStateOf(false) }
     var pickingSlot by remember { mutableStateOf<Int?>(null) }
     val s = state.settings
+    val search by viewModel.search.collectAsStateWithLifecycle()
+
+    var hasLocationPermission by remember { mutableStateOf(viewModel.hasLocationPermission()) }
+    var permissionDenied by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hasLocationPermission = viewModel.hasLocationPermission() }
+    val requestLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasLocationPermission = granted
+        permissionDenied = !granted
+        if (granted) viewModel.useDeviceLocation()
+    }
 
     LazyColumn(
         // Clip below the status bar so rows don't scroll under the system clock.
@@ -133,6 +162,86 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
                 label = { it.label },
                 onSelect = viewModel::setClockFormat,
             )
+        }
+
+        // Weather
+        item { SectionTitle("Weather") }
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .toggleable(value = s.weatherEnabled, role = Role.Switch) { viewModel.setWeatherEnabled(it) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Show weather", fontSize = 18.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = s.weatherEnabled,
+                    onCheckedChange = null,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = LocalAccent.current,
+                        checkedThumbColor = LauncherColors.Background,
+                        uncheckedTrackColor = LauncherColors.Background,
+                        uncheckedBorderColor = LauncherColors.Outline,
+                        uncheckedThumbColor = LauncherColors.TextMuted,
+                    ),
+                )
+            }
+        }
+        if (s.weatherEnabled) {
+            item {
+                ChoiceRow(
+                    options = TemperatureUnit.entries,
+                    selected = s.temperatureUnit,
+                    label = { it.label },
+                    onSelect = viewModel::setTemperatureUnit,
+                )
+            }
+            item {
+                LocationOption(
+                    title = "Use my location",
+                    subtitle = when {
+                        s.weatherMode == WeatherMode.AUTO && !hasLocationPermission -> "Location permission needed — tap to allow"
+                        permissionDenied -> "Permission denied. You can type a city instead."
+                        else -> "Approximate location; asks for permission once"
+                    },
+                    selected = s.weatherMode == WeatherMode.AUTO,
+                    onClick = {
+                        if (hasLocationPermission) viewModel.useDeviceLocation()
+                        else requestLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    },
+                )
+            }
+            item {
+                LocationOption(
+                    title = "City",
+                    subtitle = s.city?.let { listOf(it.name, it.detail).filter(String::isNotBlank).joinToString(", ") }
+                        ?: "Search for a city below",
+                    selected = s.weatherMode == WeatherMode.CITY,
+                    onClick = { s.city?.let(viewModel::pickCity) },
+                )
+            }
+            item {
+                CitySearchField(
+                    query = search.query,
+                    searching = search.searching,
+                    onQueryChange = viewModel::setQuery,
+                    onSearch = viewModel::searchCity,
+                )
+            }
+            search.message?.let { item { Hint(it) } }
+            items(search.results) { place ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clickable(onClickLabel = "Use ${place.name}") { viewModel.pickCity(place) }
+                        .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+                ) {
+                    Text(place.name, fontSize = 18.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text)
+                    if (place.detail.isNotBlank()) Text(place.detail, fontSize = 13.sp, color = LauncherColors.TextSecondary)
+                }
+            }
         }
 
         // Accent
@@ -235,6 +344,67 @@ private fun FavouriteEditRow(
             Icon(UiIcons.Close, "Remove ${app.label}", tint = LauncherColors.TextSecondary)
         }
     }
+}
+
+@Composable
+private fun LocationOption(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+    val accent = LocalAccent.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .border(1.5.dp, if (selected) accent else LauncherColors.TextMuted, CircleShape)
+                .padding(5.dp)
+                .background(if (selected) accent else Color.Transparent, CircleShape),
+        )
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text)
+            Text(subtitle, fontSize = 13.sp, color = LauncherColors.TextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun CitySearchField(query: String, searching: Boolean, onQueryChange: (String) -> Unit, onSearch: () -> Unit) {
+    val accent = LocalAccent.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Hide the keyboard so the results below the field are visible and tappable.
+    val submit = { keyboard?.hide(); onSearch() }
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        label = { Text("City") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, capitalization = KeyboardCapitalization.Words),
+        keyboardActions = KeyboardActions(onSearch = { submit() }),
+        trailingIcon = {
+            if (searching) {
+                CircularProgressIndicator(color = accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+            } else {
+                IconButton(onClick = { submit() }, enabled = query.isNotBlank()) {
+                    Icon(UiIcons.Search, contentDescription = "Search", tint = if (query.isNotBlank()) accent else LauncherColors.Disabled)
+                }
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = accent,
+            unfocusedBorderColor = LauncherColors.Outline,
+            focusedLabelColor = accent,
+            cursorColor = accent,
+            focusedTextColor = LauncherColors.Text,
+            unfocusedTextColor = LauncherColors.Text,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    )
 }
 
 @Composable

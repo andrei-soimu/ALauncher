@@ -30,4 +30,5 @@ object UiIcons {
     val Close = strokeIcon("Close", "M18 6L6 18M6 6l12 12")
     val Plus = strokeIcon("Plus", "M12 5v14M5 12h14")
     val Back = strokeIcon("Back", "M15 18l-6-6 6-6")
+    val Search = strokeIcon("Search", "M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z", "M21 21l-4.35-4.35")
 }

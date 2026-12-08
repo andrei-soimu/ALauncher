@@ -1,5 +1,12 @@
 package dev.andrei.alauncher.ui.settings
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import dev.andrei.alauncher.data.weather.WeatherRepository
+import dev.andrei.alauncher.data.weather.TemperatureUnit
+import dev.andrei.alauncher.data.weather.Place
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.andrei.alauncher.data.apps.AppEntry
@@ -24,10 +31,54 @@ data class SettingsUiState(
     val addable: List<AppEntry> = emptyList(),
 )
 
+data class CitySearchState(
+    val query: String = "",
+    val results: List<Place> = emptyList(),
+    val searching: Boolean = false,
+    val message: String? = null,
+)
+
 class SettingsViewModel(
     apps: AppRepository,
     private val settings: SettingsRepository,
+    private val weather: WeatherRepository,
 ) : ViewModel() {
+
+    private val _search = MutableStateFlow(CitySearchState())
+    val search: StateFlow<CitySearchState> = _search.asStateFlow()
+
+    fun hasLocationPermission() = weather.hasLocationPermission()
+
+    fun setQuery(query: String) = _search.update { it.copy(query = query) }
+
+    fun searchCity() {
+        val query = _search.value.query
+        if (query.isBlank()) return
+        _search.update { it.copy(searching = true, message = null) }
+        viewModelScope.launch {
+            val result = runCatching { weather.searchCities(query) }
+            _search.update {
+                it.copy(
+                    searching = false,
+                    results = result.getOrDefault(emptyList()),
+                    message = when {
+                        result.isFailure -> "Couldn't search — check your connection"
+                        result.getOrNull().isNullOrEmpty() -> "No places found for \"$query\""
+                        else -> null
+                    },
+                )
+            }
+        }
+    }
+
+    fun pickCity(place: Place) {
+        settings.useCity(place)
+        _search.value = CitySearchState()
+    }
+
+    fun useDeviceLocation() = settings.useDeviceLocation()
+    fun setWeatherEnabled(enabled: Boolean) = settings.setWeatherEnabled(enabled)
+    fun setTemperatureUnit(unit: TemperatureUnit) = settings.setTemperatureUnit(unit)
 
     val state: StateFlow<SettingsUiState> =
         combine(apps.apps, settings.settings.filterNotNull()) { all, s ->

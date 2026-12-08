@@ -3,6 +3,10 @@
 
     <!-- Lets the drawer's "Uninstall" action open the system uninstall dialog. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Weather from Open-Meteo. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Optional: only requested if the user picks "Use my location" for weather. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Package visibility (Android 11+): see every app that has a launcher entry. -->
     <queries>

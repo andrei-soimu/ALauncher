@@ -31,9 +31,9 @@ https://claude.ai/artifact/GkwYEdC4bkzos7Afn316zU (Home + App drawer).
 | Architecture | Single activity, MVVM, `StateFlow` + Compose | Small app, no need for more |
 | DI | Manual (an `AppContainer`) | Avoid Hilt overhead at this size |
 | Persistence | Jetpack DataStore (Preferences) | Favourites, dock config, settings |
-| Weather | Open-Meteo API (free, no key) + Ktor/OkHttp + kotlinx.serialization | No API key to ship |
-| Location | Coarse location (`ACCESS_COARSE_LOCATION`) via FusedLocation, or manual city entry | City name via Android `Geocoder` |
-| Background refresh | WorkManager, every 30–60 min | Weather cache, battery friendly |
+| Weather | Open-Meteo API (free, no key) via `HttpURLConnection` + `org.json` | No API key, no extra dependencies |
+| Location | Coarse location (`ACCESS_COARSE_LOCATION`) via platform `LocationManager` (no Play Services), or a typed city | City name via Android `Geocoder` |
+| Weather refresh | On Home resume when older than 30 min | A launcher is in front constantly; no background job |
 | Build | Gradle 9.5 wrapper, Kotlin DSL + version catalog, AGP 9.3 (built-in Kotlin), Kotlin 2.5 | Standard |
 
 ## 3. Key Android mechanics
@@ -73,7 +73,7 @@ app/src/main/java/.../alauncher/
 3. ✅ **Home** — clock + date with broadcast updates (tap clock → alarms, tap date → calendar), favourites defaulting to the system's default Messaging / Calendar / Maps / Email / Music / Browser apps. (Swipe pager and Home-button behaviour already landed with milestone 2.)
 4. ✅ **Dock** — Phone, Torch (with state sync), Camera.
 5. ✅ **Persistence + settings** — DataStore; long-press in drawer/Home to add/remove favourites (max 8); settings screen (long-press empty Home) for favourites order, the 3 dock shortcuts (Phone, Torch, Camera, Messages, Browser, Alarms, Calendar, Maps, Settings, Empty), 12/24h, accent colour. °C/°F and weather on/off land with milestone 6.
-6. **Weather** — location permission flow / manual city, Open-Meteo fetch, cache, WorkManager refresh, graceful offline state.
+6. ✅ **Weather** — both sources: typed city (Open-Meteo geocoding search) or device location (approximate, permission asked only when chosen). Open-Meteo fetch, on-disk cache of the last reading, refresh when Home resumes and data is >30 min old (no WorkManager needed), tap to refresh, °C/°F, on/off.
 7. **Polish** — haptics, accessibility (TalkBack labels, font scaling), landscape/tablet, process-death safety, launch speed.
 8. **Release** — app icon, R8/minify, signing config, Play Store listing (or F-Droid), privacy policy (location use).
 
@@ -93,5 +93,5 @@ app/src/main/java/.../alauncher/
 ## 8. Open decisions
 
 - Package name / applicationId (proposed: `dev.andrei.alauncher`).
-- Weather: automatic location vs. manual city only (manual avoids a permission).
+- ~~Weather: automatic location vs. manual city~~ → both; user picks in settings.
 - Distribution: Play Store, F-Droid, or personal sideload.

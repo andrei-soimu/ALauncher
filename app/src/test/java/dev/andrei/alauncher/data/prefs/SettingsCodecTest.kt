@@ -72,3 +72,35 @@ class FavouritesOpsTest {
         assertEquals(list, FavouritesOps.move(list, "z", +1))
     }
 }
+
+class WeatherSettingsTest {
+
+    @Test
+    fun `place round trips including detail`() {
+        val place = dev.andrei.alauncher.data.weather.Place("Turin", 45.07, 7.68, "Piedmont, Italy")
+        assertEquals(place, SettingsCodec.decodePlace(SettingsCodec.encodePlace(place)))
+    }
+
+    @Test
+    fun `malformed place is null`() {
+        assertNull(SettingsCodec.decodePlace(null))
+        assertNull(SettingsCodec.decodePlace("Turin"))
+        assertNull(SettingsCodec.decodePlace("Turin\tabc\t7.6"))
+    }
+
+    @Test
+    fun `default unit follows country`() {
+        assertEquals(dev.andrei.alauncher.data.weather.TemperatureUnit.FAHRENHEIT, LauncherSettings.defaultUnit("US"))
+        assertEquals(dev.andrei.alauncher.data.weather.TemperatureUnit.CELSIUS, LauncherSettings.defaultUnit("IT"))
+    }
+
+    @Test
+    fun `source key changes with mode and city`() {
+        val base = LauncherSettings()
+        assertEquals("none", base.weatherSourceKey)
+        assertEquals("auto", base.copy(weatherMode = WeatherMode.AUTO).weatherSourceKey)
+        val city = dev.andrei.alauncher.data.weather.Place("A", 1.0, 2.0)
+        assertEquals("city:1.0,2.0", base.copy(weatherMode = WeatherMode.CITY, city = city).weatherSourceKey)
+        assertEquals("none", base.copy(weatherMode = WeatherMode.CITY).weatherSourceKey)
+    }
+}

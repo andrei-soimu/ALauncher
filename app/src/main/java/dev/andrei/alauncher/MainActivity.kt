@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andrei.alauncher.data.prefs.AccentColor
-import dev.andrei.alauncher.data.prefs.LauncherSettings
 import dev.andrei.alauncher.ui.pager.LauncherPager
 import dev.andrei.alauncher.ui.theme.ALauncherTheme
 import kotlinx.coroutines.channels.BufferOverflow
@@ -32,7 +31,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle()
             ALauncherTheme(accent = Color(settings?.accent?.argb ?: AccentColor.AMBER.argb)) {
-                LauncherPager(settings ?: LauncherSettings(), homePressed)
+                // Settings load in a few ms; render nothing (black window) until then so
+                // Home never flashes defaults.
+                settings?.let { LauncherPager(it, homePressed) }
             }
         }
     }

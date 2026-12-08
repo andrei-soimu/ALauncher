@@ -20,7 +20,7 @@ class SettingsActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            val vm: SettingsViewModel = viewModel { SettingsViewModel(container.appRepository, container.settings) }
+            val vm: SettingsViewModel = viewModel { SettingsViewModel(container.appRepository, container.settings, container.weather) }
             val state by vm.state.collectAsStateWithLifecycle()
             ALauncherTheme(accent = Color(state.settings.accent.argb)) {
                 SettingsScreen(state = state, viewModel = vm, onBack = ::finish)
