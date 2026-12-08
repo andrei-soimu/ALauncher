@@ -7,3 +7,8 @@ local.properties
 captures/
 .cxx/
 .DS_Store
+
+# Release signing secrets — never commit
+keystore.properties
+*.jks
+*.keystore

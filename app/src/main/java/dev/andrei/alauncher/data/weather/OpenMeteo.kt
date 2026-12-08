@@ -13,10 +13,14 @@ import java.util.Locale
  */
 object OpenMeteo {
 
+    /**
+     * Coordinates are rounded to 2 decimals (about 1 km) before leaving the device: plenty
+     * for weather, and it avoids sending a precise position.
+     */
     fun forecastUrl(latitude: Double, longitude: Double): String =
         "https://api.open-meteo.com/v1/forecast" +
-            "?latitude=${"%.4f".format(Locale.ROOT, latitude)}" +
-            "&longitude=${"%.4f".format(Locale.ROOT, longitude)}" +
+            "?latitude=${"%.2f".format(Locale.ROOT, latitude)}" +
+            "&longitude=${"%.2f".format(Locale.ROOT, longitude)}" +
             "&current=temperature_2m,weather_code,is_day" +
             "&timezone=auto"
 

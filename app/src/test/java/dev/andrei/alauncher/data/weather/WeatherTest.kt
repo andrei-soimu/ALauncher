@@ -59,7 +59,7 @@ class WeatherTest {
     @Test
     fun `urls are locale independent and encoded`() {
         val url = OpenMeteo.forecastUrl(45.07049, 7.68682)
-        assertTrue(url, url.contains("latitude=45.0705&longitude=7.6868"))
+        assertTrue(url, url.contains("latitude=45.07&longitude=7.69"))
         assertTrue(OpenMeteo.searchUrl(" São Paulo ", "pt").contains("name=S%C3%A3o+Paulo&"))
     }
 }

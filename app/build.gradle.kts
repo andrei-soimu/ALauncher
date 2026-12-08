@@ -1,7 +1,23 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+/*
+ * Release signing is optional and comes from keystore.properties (never committed):
+ *   storeFile=/absolute/path/to/alauncher-release.jks
+ *   storePassword=...
+ *   keyAlias=alauncher
+ *   keyPassword=...
+ * Without it, release builds are unsigned — which is what F-Droid wants (it signs itself).
+ */
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val hasReleaseKey = keystoreProps.getProperty("storeFile")?.let { file(it).exists() } == true
 
 android {
     namespace = "dev.andrei.alauncher"
@@ -14,11 +30,23 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -32,6 +60,12 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // F-Droid rejects the encrypted dependency-info block Google adds to APKs/bundles.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 }
 

@@ -1,0 +1,22 @@
+ALauncher is a calm, text-only home screen for Android. No icons, no widgets, no clutter — just what you need.
+
+<b>Home</b>
+<ul>
+<li>Large clock and date (tap the clock for alarms, the date for your calendar)</li>
+<li>Current weather for a city you type in, or for your approximate location if you choose to allow it</li>
+<li>Up to 8 favourite apps, shown by name</li>
+<li>Three shortcut buttons at the bottom — Phone, Torch and Camera by default, each replaceable</li>
+</ul>
+
+<b>All apps</b>
+<ul>
+<li>Swipe left for every installed app, sorted A–Z</li>
+<li>Tap or drag the # A–Z index to jump</li>
+<li>Long-press an app to add it to favourites, see app info or uninstall</li>
+</ul>
+
+<b>Settings</b>
+Long-press empty space on the home screen to reorder favourites, choose the shortcut buttons, switch between 12 and 24-hour time, Celsius and Fahrenheit, and pick an accent colour.
+
+<b>Privacy</b>
+No ads, no analytics, no accounts. Location is optional and only used to look up the weather. Weather data comes from Open-Meteo.

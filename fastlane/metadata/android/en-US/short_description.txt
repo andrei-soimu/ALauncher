@@ -1,0 +1,1 @@
+A minimalist, text-only home screen: clock, weather, favourites and an A–Z list
