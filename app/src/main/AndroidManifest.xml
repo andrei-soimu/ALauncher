@@ -32,7 +32,6 @@
             android:excludeFromRecents="true"
             android:clearTaskOnLaunch="true"
             android:resumeWhilePausing="true"
-            android:screenOrientation="unspecified"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|fontScale|density|locale|layoutDirection"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>

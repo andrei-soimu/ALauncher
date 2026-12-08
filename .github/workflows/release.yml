@@ -1,0 +1,150 @@
+name: Release
+
+# A version tag (v1.2.3, or v1.2.3-rc.1 for a pre-release) runs CI, then
+# builds the downloads and publishes them as a GitHub release:
+#
+#   alauncher-<v>.apk     the app, release-signed
+#   SHA256SUMS
+#
+# The tag must match versionName in app/build.gradle.kts (F-Droid and Play
+# read the version from there), so bump versionName and versionCode first.
+#
+# The APK is signed with the key in the repository secrets
+# ANDROID_KEYSTORE_BASE64 (the .jks file, base64), ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD; see README.md.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          tag=$GITHUB_REF_NAME
+          if ! echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::$tag isn't a version tag (v1.2.3 or v1.2.3-rc.1)"
+            exit 1
+          fi
+          have=$(sed -n 's/^ *versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ "${tag#v}" != "$have" ]; then
+            echo "::error::app/build.gradle.kts has versionName $have; set it to ${tag#v} for $tag (and bump versionCode)"
+            exit 1
+          fi
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          case $tag in *-*) echo prerelease=true ;; *) echo prerelease=false ;; esac >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  android:
+    name: Android app
+    needs: [version, ci]
+    runs-on: ubuntu-latest
+    outputs:
+      cert: ${{ steps.cert.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Release key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::The Android release key secrets aren't set; see README.md"
+            exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+      - name: Build
+        run: ./gradlew assembleRelease --console=plain
+      - name: Check the signature
+        id: cert
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$apk" ]; then
+            echo "::error::No signed APK was built (the release key wasn't picked up)"
+            ls app/build/outputs/apk/release/
+            exit 1
+          fi
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          out=$("$apksigner" verify --print-certs "$apk")
+          echo "$out"
+          if echo "$out" | grep -q 'CN=Android Debug'; then
+            echo "::error::The APK is signed with the debug key"
+            exit 1
+          fi
+          echo "sha256=$(echo "$out" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)" >> "$GITHUB_OUTPUT"
+      - run: |
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk dist/alauncher-${{ needs.version.outputs.version }}.apk
+          rm -f keystore.properties "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
+
+  publish:
+    name: Publish
+    needs: [version, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the build provenance
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}
+          CERT: ${{ needs.android.outputs.cert }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          cat > notes.md <<EOF
+          **Android:** \`alauncher-$V.apk\`. Its signing certificate's SHA-256 is
+          \`$CERT\`; every release is signed with the same key, so later
+          versions install over this one.
+
+          Check a download with \`sha256sum -c SHA256SUMS --ignore-missing\`, or
+          \`gh attestation verify FILE --repo $GITHUB_REPOSITORY\`.
+          EOF
+          flags=
+          [ "$PRERELEASE" = true ] && flags=--prerelease
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "ALauncher $V" \
+            --notes-file notes.md --generate-notes $flags

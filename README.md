@@ -61,6 +61,44 @@ Home app).
 Store listing text lives in `fastlane/metadata/android/en-US/` (the layout both F-Droid
 and Play's `fastlane supply` read). Privacy policy draft: [docs/PRIVACY.md](docs/PRIVACY.md).
 
+## GitHub releases
+
+Pushing a version tag builds a release-signed APK on GitHub Actions and publishes it,
+with `SHA256SUMS` and build provenance, as a GitHub release
+([`.github/workflows/release.yml`](.github/workflows/release.yml)). Every push and pull
+request also runs tests, lint and a debug build ([`ci.yml`](.github/workflows/ci.yml)).
+
+**Once:** add your release key as repository secrets (same names as KumoKeep). Run these
+yourself; each `gh secret set` without `--body` prompts for the value so it never lands
+in your shell history:
+
+```bash
+base64 -w0 ~/keys/alauncher-release.jks | gh secret set ANDROID_KEYSTORE_BASE64 --repo andrei-soimu/ALauncher
+```
+
+```bash
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo andrei-soimu/ALauncher
+```
+
+```bash
+gh secret set ANDROID_KEY_ALIAS --repo andrei-soimu/ALauncher
+```
+
+```bash
+gh secret set ANDROID_KEY_PASSWORD --repo andrei-soimu/ALauncher
+```
+
+**Each release:** set `versionName` (and bump `versionCode`) in `app/build.gradle.kts`,
+commit, then tag and push. The tag must match `versionName` or the release stops;
+`v1.2.3-rc.1` makes a pre-release.
+
+```bash
+git tag v1.0.0 && git push origin main v1.0.0
+```
+
+The APK is checked to be signed with your key (not the debug key) and the release notes
+include the certificate's SHA-256, so people can confirm updates come from you.
+
 **Note on signatures:** Play (with Play App Signing) and F-Droid each sign the app with
 their own key. Android won't update an app across different signatures, so moving your
 phone from a sideloaded build to the Play or F-Droid version needs one uninstall
