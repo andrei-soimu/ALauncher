@@ -9,6 +9,7 @@ weather and the few apps you actually use, by name. No icons, no widgets, no clu
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_app_options.png" width="190" alt="Long-press menu: add to favourites, app info, uninstall">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_settings.png" width="190" alt="Settings: favourites and bottom shortcuts">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_settings_weather.png" width="190" alt="Settings: clock, weather and accent colour">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_focus_mode.png" width="190" alt="Editing a focus mode: who can call, other apps' notifications and the allowed apps">
 </p>
 
 ## Features
@@ -19,6 +20,10 @@ weather and the few apps you actually use, by name. No icons, no widgets, no clu
 - **All apps:** swipe left for an alphabetical list with a `#`, A–Z index.
 - **Weather** from [Open-Meteo](https://open-meteo.com): type a city, or use your
   approximate location. Celsius or Fahrenheit, or turn it off.
+- **Focus modes (optional, off by default):** two modes of your own, for example Focus and
+  Sleep. Each one silences the phone except the apps you choose and the people you let
+  call; a second call from the same number within 15 minutes always rings. Switch from the
+  home screen.
 - 12 or 24-hour clock, four accent colours, black (AMOLED-friendly) background.
 - Small (about 1.5 MB), no ads, no tracking, no account, no Google Play Services.
 
@@ -49,6 +54,27 @@ gh attestation verify alauncher-1.0.0.apk --repo andrei-soimu/ALauncher
 | Open alarms / your calendar | Tap the clock / the date. |
 | Refresh the weather | Tap it. It also refreshes by itself when you return home and it is over 30 minutes old. |
 | Torch on or off | Tap the torch button; it lights up while the torch is on. |
+| Switch focus mode | Tap the line under the weather (shown once focus modes are on). Long-press it to edit the mode. |
+
+### Focus modes
+
+Turn them on in Settings › Focus modes. Android then asks for two permissions, which
+ALauncher only uses while focus modes are on:
+
+- **Do Not Disturb access** silences the phone and lets calls through from the people you
+  chose: *starred contacts* (star them in your Contacts app), all contacts, everyone or
+  nobody. Alarms and media still play. Your modes also appear in Android's own
+  Settings › Modes, where they can be switched too.
+- **Notification access** lets your allowed apps still make a sound. Notifications from
+  other apps stay silently in the notification shade, or are removed if you pick *Hide*.
+
+If you installed ALauncher from a download, Android 13 and newer may call notification
+access a *restricted setting*. Open App info for ALauncher, tap ⋮ › *Allow restricted
+settings*, then try again.
+
+Good to know: allowed apps make a sound (played at your notification volume) but don't pop
+up on screen. Turning focus modes off removes ALauncher's modes from Do Not Disturb.
+Focus modes need Android 10 or newer.
 
 ## Privacy
 
@@ -56,6 +82,8 @@ ALauncher has no ads, analytics or accounts. The only network traffic is the wea
 the city you search for, or your location rounded to about 1 km, is sent to Open-Meteo.
 Location permission is asked for only if you choose *Use my location*, and only
 approximate location is used. Turn weather off and the app makes no network requests.
+Focus modes read notifications only on your phone, to decide which may make a sound, and
+never store or send them.
 Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ---

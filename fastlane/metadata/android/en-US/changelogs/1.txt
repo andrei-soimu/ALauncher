@@ -1,1 +1,1 @@
-First release: text-only home screen with clock, date, weather, favourites, Phone/Torch/Camera shortcuts, A–Z app list and settings.
+First release: text-only home screen with clock, date, weather, favourites, Phone/Torch/Camera shortcuts, A–Z app list, optional focus modes and settings.

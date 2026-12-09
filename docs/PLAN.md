@@ -81,7 +81,7 @@ app/src/main/java/.../alauncher/
    - **You:** create your release key and install on your phone (README).
    - **Before F-Droid:** ~~choose a free licence~~ AGPL-3.0-only (`LICENSE`, as KumoKeep; use `License: AGPL-3.0-only` in the F-Droid metadata); public source repo; screenshots in `fastlane/.../images/phoneScreenshots`.
    - **Before Play:** developer account; 512×512 icon PNG, 1024×500 feature graphic, screenshots; host the privacy policy at a URL and fill in date + contact; Data safety form (location optional, shared with Open-Meteo for weather).
-9. 🔶 **Focus modes**: see §9. Steps 1–3 done (settings, opt-in, DND rules, Home mode line, notification listener).
+9. 🔶 **Focus modes**: see §9. Steps 1–4 done; step 5 (real-phone pass) left.
 
 ## 6. Testing
 
@@ -191,7 +191,9 @@ Call options per mode: *Nobody* · *Starred contacts* · *All contacts* · *Ever
    can be granted; settings explain this. Allowed apps make a sound but don't pop up
    (DND hides peeking for all silenced notifications).
 4. **Polish**: TalkBack labels, landscape, large font; README (user section + privacy),
-   `docs/PRIVACY.md`, fastlane description, screenshots.
+   `docs/PRIVACY.md`, fastlane description, screenshots. Done. Found: disabling the listener
+   component on opt-out also makes Android withdraw notification access (API 37), so
+   opting back in asks for it again; full-screen dialogs now draw behind the system bars.
 5. **Real-phone pass**: sound/vibration, starred and repeat calls, reboot with a mode on,
    opt out with a mode active (DND must turn off and stay off).
 

@@ -250,7 +250,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
                     viewModel.setFocusEnabled(on)
                     focusPrompt = when {
                         on && !hasFocusAccess -> FocusPrompt.GRANT
-                        !on && (hasFocusAccess || hasListenerAccess) -> FocusPrompt.REVOKE
+                        !on && hasFocusAccess -> FocusPrompt.REVOKE
                         else -> null
                     }
                 },
@@ -331,9 +331,6 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
         FocusPromptDialog(
             prompt = prompt,
             onOpenSettings = { focusPrompt = null; context.startActivity(viewModel.focusAccessIntent()) },
-            onOpenListenerSettings = if (prompt == FocusPrompt.REVOKE && hasListenerAccess) {
-                { focusPrompt = null; context.startActivity(viewModel.listenerAccessIntent()) }
-            } else null,
             dndGranted = hasFocusAccess,
             onDismiss = { focusPrompt = null },
         )
@@ -548,7 +545,7 @@ internal fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, 
 
 @Composable
 private fun AppPickerDialog(apps: List<AppEntry>, onPick: (AppEntry) -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         Column(
             modifier = Modifier

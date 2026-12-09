@@ -10,6 +10,22 @@ ALauncher is a home-screen (launcher) app. It has no accounts, no ads and no ana
 - **Your settings** (favourite apps, shortcut buttons, clock format, accent colour, temperature unit, the city you chose) are stored only on your device. If you have Android's device backup turned on, Android may include them in your own backup.
 - **The last weather reading** is cached on your device so it shows instantly.
 
+## Focus modes (optional)
+
+Focus modes are off unless you turn them on. While they are on:
+
+- **Notifications:** with your permission (*notification access*), ALauncher looks at each
+  notification as it arrives (which app it is from, its category, whether it would make a
+  sound) to decide whether to play its sound or keep it silent, or remove it if you chose
+  *Hide*. Notification content is not read for anything else, not stored and never leaves
+  the device.
+- **Calls:** who may ring is enforced by Android's own Do Not Disturb, using your starred
+  contacts or contacts as you choose. ALauncher does not read your contacts or call log.
+- Your mode settings (names, allowed apps, call choices) are stored only on your device.
+
+Turning focus modes off removes ALauncher's Do Not Disturb modes and stops it looking at
+notifications.
+
 ## What is sent over the internet
 
 Only for the weather feature, and only to [Open-Meteo](https://open-meteo.com) (a free, open-source weather service):
@@ -32,6 +48,9 @@ Location is **optional**. ALauncher only asks for **approximate** location, and 
 | Internet | Fetch weather and search for cities (Open-Meteo) |
 | Approximate location (optional) | Weather for where you are, only if you choose it |
 | Request delete packages | Open Android's own uninstall dialog when you choose "Uninstall" on an app |
+| Do Not Disturb access (optional) | Focus modes: silence the phone and let chosen callers through |
+| Notification access (optional) | Focus modes: let your allowed apps' notifications make a sound |
+| Vibrate | Focus modes: vibrate for allowed apps' notifications |
 
 ## Contact
 

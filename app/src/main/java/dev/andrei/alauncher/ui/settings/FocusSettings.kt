@@ -75,7 +75,7 @@ internal fun FocusModeDialog(
     // Edited locally so typing isn't disturbed by the round trip through DataStore.
     var name by remember(mode.id) { mutableStateOf(mode.name) }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         LazyColumn(
             modifier = Modifier
@@ -224,7 +224,6 @@ internal fun FocusPromptDialog(
     prompt: FocusPrompt,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
-    onOpenListenerSettings: (() -> Unit)? = null,
     dndGranted: Boolean = true,
 ) {
     val accent = LocalAccent.current
@@ -234,8 +233,9 @@ internal fun FocusPromptDialog(
             "Android will show a list: turn on ALauncher, then come back. " +
             "Notification access, to let your chosen apps through, can be allowed next in settings."
         FocusPrompt.REVOKE -> "Focus modes are off" to
-            "ALauncher's modes were removed and it no longer looks at notifications. " +
-            "It still has the permissions you gave it; you can turn them off in system settings."
+            "ALauncher's modes were removed and it no longer looks at notifications " +
+            "(Android also withdraws its notification access). It still has Do Not Disturb " +
+            "access; you can turn that off in system settings."
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -250,9 +250,6 @@ internal fun FocusPromptDialog(
                     TextButton(onClick = onOpenSettings) {
                         Text(if (prompt == FocusPrompt.GRANT) "Open settings" else "Do Not Disturb access", color = accent)
                     }
-                }
-                onOpenListenerSettings?.let {
-                    TextButton(onClick = it) { Text("Notification access", color = accent) }
                 }
                 TextButton(onClick = onDismiss) {
                     Text(if (prompt == FocusPrompt.GRANT) "Later" else "Keep", color = LauncherColors.TextSecondary)

@@ -15,8 +15,11 @@ ALauncher is a calm, text-only home screen for Android. No icons, no widgets, no
 <li>Long-press an app to add it to favourites, see app info or uninstall</li>
 </ul>
 
+<b>Focus modes (optional)</b>
+Off unless you turn them on. Two modes of your own, for example Focus and Sleep: each silences the phone except the apps you choose and the people you let call (starred contacts, all contacts, everyone or nobody). A second call from the same number within 15 minutes always rings. Switch from the home screen. Uses Android's Do Not Disturb, and notification access to let your chosen apps through. Notifications are handled on your phone only.
+
 <b>Settings</b>
 Long-press empty space on the home screen to reorder favourites, choose the shortcut buttons, switch between 12 and 24-hour time, Celsius and Fahrenheit, and pick an accent colour.
 
 <b>Privacy</b>
-No ads, no analytics, no accounts. Location is optional and only used to look up the weather. Weather data comes from Open-Meteo.
+No ads, no analytics, no accounts. Location is optional and only used to look up the weather. Weather data comes from Open-Meteo. Notifications are never stored or sent anywhere.
