@@ -52,6 +52,9 @@ class SettingsViewModel(
     fun hasFocusAccess() = focus.hasAccess()
     fun focusAccessIntent() = focus.accessSettingsIntent()
     fun refreshFocus() = focus.refresh()
+    fun hasListenerAccess() = focus.hasListenerAccess()
+    fun listenerAccessIntent() = focus.listenerSettingsIntent()
+    fun appInfoIntent() = focus.appInfoIntent()
 
 
     private val _search = MutableStateFlow(CitySearchState())

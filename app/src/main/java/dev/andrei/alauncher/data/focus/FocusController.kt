@@ -7,6 +7,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.service.notification.NotificationListenerService
+import androidx.core.app.NotificationManagerCompat
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -45,8 +48,36 @@ class FocusController(context: Context, private val settings: SettingsRepository
 
     fun hasAccess(): Boolean = isSupported && nm.isNotificationPolicyAccessGranted
 
+    private val listener = ComponentName(app, FocusListenerService::class.java)
+
+    /** Notification access, needed to let allowed apps' notifications through. */
+    fun hasListenerAccess(): Boolean =
+        isSupported && NotificationManagerCompat.getEnabledListenerPackages(app).contains(app.packageName)
+
+    /** Straight to ALauncher's switch on Android 11+, otherwise the list of apps. */
+    fun listenerSettingsIntent(): Intent =
+        (if (Build.VERSION.SDK_INT >= 30) {
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener.flattenToString())
+        } else {
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        })
+
+    /** App info, where sideloaded apps on Android 13+ must "Allow restricted settings" first. */
+    fun appInfoIntent(): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null))
+
+    /** The listener only exists for the system while focus modes are on. */
+    private fun setListenerEnabled(enabled: Boolean) {
+        val pm = app.packageManager
+        val wanted = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        if (pm.getComponentEnabledSetting(listener) == wanted) return
+        pm.setComponentEnabledSetting(listener, wanted, PackageManager.DONT_KILL_APP)
+        if (enabled && hasListenerAccess()) NotificationListenerService.requestRebind(listener)
+    }
+
     fun accessSettingsIntent(): Intent =
-        Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
 
     /** Starts applying settings changes and listening for outside DND changes. Call once. */
     fun start() {
@@ -75,6 +106,7 @@ class FocusController(context: Context, private val settings: SettingsRepository
 
     @RequiresApi(29)
     private suspend fun sync(focus: FocusSettings, checkSystem: Boolean = applied == null) = lock.withLock {
+        setListenerEnabled(focus.enabled)
         if (!focus.enabled) {
             if (hasAccess()) ownRules().keys.forEach { runCatching { nm.removeAutomaticZenRule(it) } }
             applied = null

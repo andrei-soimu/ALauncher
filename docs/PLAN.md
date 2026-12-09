@@ -81,7 +81,7 @@ app/src/main/java/.../alauncher/
    - **You:** create your release key and install on your phone (README).
    - **Before F-Droid:** ~~choose a free licence~~ AGPL-3.0-only (`LICENSE`, as KumoKeep; use `License: AGPL-3.0-only` in the F-Droid metadata); public source repo; screenshots in `fastlane/.../images/phoneScreenshots`.
    - **Before Play:** developer account; 512×512 icon PNG, 1024×500 feature graphic, screenshots; host the privacy policy at a URL and fill in date + contact; Data safety form (location optional, shared with Open-Meteo for weather).
-9. 🔶 **Focus modes**: see §9. Steps 1–2 done (settings, opt-in, DND rules, Home mode line).
+9. 🔶 **Focus modes**: see §9. Steps 1–3 done (settings, opt-in, DND rules, Home mode line, notification listener).
 
 ## 6. Testing
 
@@ -183,7 +183,13 @@ Call options per mode: *Nobody* · *Starred contacts* · *All contacts* · *Ever
 2. **DND layer**: opt-in/opt-out flow (rules removed on opt-out), permission flow, create/update/remove `AutomaticZenRule`s, apply the call
    policy, external-change sync, Home mode line. Done: verified on API 37 (switch from Home, on/off from system Modes followed on Home, opt-out removes the rules).
 3. **Notification listener**: shipped disabled, enabled/disabled by the opt-in switch; allow/silence/hide logic as a pure, unit-tested
-   `decide(notification, mode)` function; re-alert for allowed apps.
+   `decide(notification, mode)` function; re-alert for allowed apps. Done. Findings: DND
+   mutes notification-usage sound from any app, so the re-alert plays on the **alarm** stream
+   scaled to the notification volume; `AudioManager.getRingerMode()` reports Silent while DND
+   is on, so the user's ringer is read from `Settings.Global.MODE_RINGER`. Sideloaded installs
+   on Android 13+ must *Allow restricted settings* (App info › ⋮) before notification access
+   can be granted; settings explain this. Allowed apps make a sound but don't pop up
+   (DND hides peeking for all silenced notifications).
 4. **Polish**: TalkBack labels, landscape, large font; README (user section + privacy),
    `docs/PRIVACY.md`, fastlane description, screenshots.
 5. **Real-phone pass**: sound/vibration, starred and repeat calls, reboot with a mode on,

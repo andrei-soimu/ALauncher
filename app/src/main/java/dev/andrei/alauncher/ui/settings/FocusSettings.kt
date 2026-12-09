@@ -66,6 +66,7 @@ internal fun focusSummary(mode: FocusMode, installed: List<AppEntry>): String {
 internal fun FocusModeDialog(
     mode: FocusMode,
     apps: List<AppEntry>,
+    hasListenerAccess: Boolean,
     onChange: ((FocusMode) -> FocusMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -173,7 +174,12 @@ internal fun FocusModeDialog(
 
             val allowed = apps.count { it.packageName in mode.allowedApps }
             item { SectionTitle("Allowed apps  $allowed") }
-            item { Hint("Notifications from these apps still make a sound.") }
+            item {
+                Hint(
+                    if (hasListenerAccess) "Notifications from these apps still make a sound."
+                    else "Needs notification access (Settings › Focus modes). Until then these apps are silenced too.",
+                )
+            }
             items(apps, key = { it.packageName }) { app ->
                 val checked = app.packageName in mode.allowedApps
                 Row(
@@ -212,23 +218,24 @@ internal fun FocusModeDialog(
 
 internal enum class FocusPrompt { GRANT, REVOKE }
 
-/** Explains the Do Not Disturb permission when opting in, and how to take it back when opting out. */
+/** Explains the permissions when opting in, and how to take them back when opting out. */
 @Composable
-internal fun FocusPromptDialog(prompt: FocusPrompt, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+internal fun FocusPromptDialog(
+    prompt: FocusPrompt,
+    onOpenSettings: () -> Unit,
+    onDismiss: () -> Unit,
+    onOpenListenerSettings: (() -> Unit)? = null,
+    dndGranted: Boolean = true,
+) {
     val accent = LocalAccent.current
-    val (title, text, dismiss) = when (prompt) {
-        FocusPrompt.GRANT -> Triple(
-            "Allow Do Not Disturb access",
+    val (title, text) = when (prompt) {
+        FocusPrompt.GRANT -> "Allow Do Not Disturb access" to
             "To silence notifications and calls, ALauncher needs Do Not Disturb access. " +
-                "Android will show a list: turn on ALauncher, then come back.",
-            "Later",
-        )
-        FocusPrompt.REVOKE -> Triple(
-            "Focus modes are off",
-            "ALauncher's modes were removed from Do Not Disturb. It still has Do Not Disturb " +
-                "access; you can turn that off in system settings.",
-            "Keep",
-        )
+            "Android will show a list: turn on ALauncher, then come back. " +
+            "Notification access, to let your chosen apps through, can be allowed next in settings."
+        FocusPrompt.REVOKE -> "Focus modes are off" to
+            "ALauncher's modes were removed and it no longer looks at notifications. " +
+            "It still has the permissions you gave it; you can turn them off in system settings."
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -237,7 +244,33 @@ internal fun FocusPromptDialog(prompt: FocusPrompt, onOpenSettings: () -> Unit, 
         textContentColor = LauncherColors.TextSecondary,
         title = { Text(title) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = onOpenSettings) { Text("Open settings", color = accent) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss, color = LauncherColors.TextSecondary) } },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (prompt == FocusPrompt.GRANT || dndGranted) {
+                    TextButton(onClick = onOpenSettings) {
+                        Text(if (prompt == FocusPrompt.GRANT) "Open settings" else "Do Not Disturb access", color = accent)
+                    }
+                }
+                onOpenListenerSettings?.let {
+                    TextButton(onClick = it) { Text("Notification access", color = accent) }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(if (prompt == FocusPrompt.GRANT) "Later" else "Keep", color = LauncherColors.TextSecondary)
+                }
+            }
+        },
     )
+}
+
+/** Android 13+ blocks notification access for sideloaded apps until the user allows it. */
+@Composable
+internal fun RestrictedSettingsHint(onAppInfo: () -> Unit) {
+    Column {
+        Hint(
+            "Notification access lets your allowed apps make a sound. If Android says the setting " +
+                "is restricted (apps installed from a download): open App info, tap ⋮ › " +
+                "Allow restricted settings, then try again.",
+        )
+        TextButton(onClick = onAppInfo) { Text("App info", color = LocalAccent.current) }
+    }
 }

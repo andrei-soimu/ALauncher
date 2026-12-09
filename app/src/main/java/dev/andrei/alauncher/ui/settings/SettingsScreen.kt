@@ -88,9 +88,11 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
     var editingMode by remember { mutableStateOf(initialMode) }
     val context = LocalContext.current
     var hasFocusAccess by remember { mutableStateOf(viewModel.hasFocusAccess()) }
+    var hasListenerAccess by remember { mutableStateOf(viewModel.hasListenerAccess()) }
     var focusPrompt by remember { mutableStateOf<FocusPrompt?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasFocusAccess = viewModel.hasFocusAccess()
+        hasListenerAccess = viewModel.hasListenerAccess()
         viewModel.refreshFocus()
     }
     val s = state.settings
@@ -248,7 +250,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
                     viewModel.setFocusEnabled(on)
                     focusPrompt = when {
                         on && !hasFocusAccess -> FocusPrompt.GRANT
-                        !on && hasFocusAccess -> FocusPrompt.REVOKE
+                        !on && (hasFocusAccess || hasListenerAccess) -> FocusPrompt.REVOKE
                         else -> null
                     }
                 },
@@ -262,6 +264,19 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
                     icon = {},
                     onClick = { context.startActivity(viewModel.focusAccessIntent()) },
                 )
+            }
+            item {
+                SettingRow(
+                    label = "Notification access",
+                    value = if (hasListenerAccess) "Allowed" else "Needed · tap to allow",
+                    icon = {},
+                    onClick = { context.startActivity(viewModel.listenerAccessIntent()) },
+                )
+            }
+            if (!hasListenerAccess) {
+                item {
+                    RestrictedSettingsHint(onAppInfo = { context.startActivity(viewModel.appInfoIntent()) })
+                }
             }
             items(s.focus.modes, key = { "focus-${it.id}" }) { mode ->
                 SettingRow(
@@ -316,6 +331,10 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
         FocusPromptDialog(
             prompt = prompt,
             onOpenSettings = { focusPrompt = null; context.startActivity(viewModel.focusAccessIntent()) },
+            onOpenListenerSettings = if (prompt == FocusPrompt.REVOKE && hasListenerAccess) {
+                { focusPrompt = null; context.startActivity(viewModel.listenerAccessIntent()) }
+            } else null,
+            dndGranted = hasFocusAccess,
             onDismiss = { focusPrompt = null },
         )
     }
@@ -324,6 +343,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
             FocusModeDialog(
                 mode = mode,
                 apps = state.packages,
+                hasListenerAccess = hasListenerAccess,
                 onChange = { transform -> viewModel.updateFocusMode(id, transform) },
                 onDismiss = { editingMode = null },
             )
