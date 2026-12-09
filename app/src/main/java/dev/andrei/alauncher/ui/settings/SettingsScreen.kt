@@ -96,6 +96,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
         viewModel.refreshFocus()
     }
     val s = state.settings
+    val use24h = use24Hour(context, s.clockFormat)
     val search by viewModel.search.collectAsStateWithLifecycle()
 
     var hasLocationPermission by remember { mutableStateOf(viewModel.hasLocationPermission()) }
@@ -279,12 +280,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
                 }
             }
             items(s.focus.modes, key = { "focus-${it.id}" }) { mode ->
-                SettingRow(
-                    label = mode.name,
-                    value = focusSummary(mode, state.packages),
-                    icon = {},
-                    onClick = { editingMode = mode.id },
-                )
+                FocusModeRow(mode, state.packages, use24h) { editingMode = mode.id }
             }
         }
 
@@ -341,6 +337,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
                 mode = mode,
                 apps = state.packages,
                 hasListenerAccess = hasListenerAccess,
+                use24h = use24h,
                 onChange = { transform -> viewModel.updateFocusMode(id, transform) },
                 onDismiss = { editingMode = null },
             )

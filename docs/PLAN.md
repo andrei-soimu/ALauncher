@@ -251,7 +251,7 @@ Each custom mode can turn itself on and off on chosen **days of the week** betwe
 - If exact alarms aren't allowed: a hint "May start a few minutes late" + *Allow* button.
 
 **Steps**
-6. Schedule model, storage, editor UI, `FocusSchedule` logic + unit tests.
+6. Schedule model, storage, editor UI, `FocusSchedule` logic + unit tests. Done (no system effect yet).
 7. Scheduler: alarms, receivers, catch-up, manual-override rule, Home "until" text,
    exact-alarm permission flow.
 8. Emulator verification (set the clock around boundaries, reboot), README/privacy/store

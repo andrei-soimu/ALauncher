@@ -1,6 +1,28 @@
 package dev.andrei.alauncher.ui.settings
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.text.format.DateFormat
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.andrei.alauncher.data.focus.FocusSchedule
+import dev.andrei.alauncher.data.focus.Schedule
+import dev.andrei.alauncher.data.prefs.ClockFormatPref
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.format.TextStyle
+import java.util.Locale
 import android.content.Intent
 import android.provider.ContactsContract
 import androidx.compose.foundation.background
@@ -61,20 +83,123 @@ internal fun focusSummary(mode: FocusMode, installed: List<AppEntry>): String {
     return "$apps · ${mode.calls.label}"
 }
 
+/** 12/24-hour as the user set it for the clock (System follows Android's setting). */
+internal fun use24Hour(context: Context, pref: ClockFormatPref): Boolean = when (pref) {
+    ClockFormatPref.SYSTEM -> DateFormat.is24HourFormat(context)
+    ClockFormatPref.H12 -> false
+    ClockFormatPref.H24 -> true
+}
+
+/** A mode in the settings list: name, what gets through, and its schedule if it has one. */
+@Composable
+internal fun FocusModeRow(mode: FocusMode, installed: List<AppEntry>, use24h: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClickLabel = "Edit ${mode.name}", onClick = onClick)
+            .padding(vertical = 8.dp),
+    ) {
+        Text(mode.name, fontSize = 18.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text)
+        Text(focusSummary(mode, installed), fontSize = 13.sp, color = LauncherColors.TextSecondary)
+        if (mode.schedule.isActive) {
+            Text(FocusSchedule.describe(mode.schedule, use24h), fontSize = 13.sp, color = LauncherColors.TextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun DayChips(days: Set<DayOfWeek>, onToggle: (DayOfWeek, Boolean) -> Unit) {
+    val accent = LocalAccent.current
+    FlowRow(
+        modifier = Modifier.padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        DayOfWeek.entries.forEach { day ->
+            val on = day in days
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .widthIn(min = 52.dp)
+                    .border(1.dp, if (on) accent else LauncherColors.Outline, RoundedCornerShape(22.dp))
+                    .toggleable(value = on, role = Role.Checkbox) { onToggle(day, it) }
+                    .semantics { contentDescription = day.getDisplayName(TextStyle.FULL, Locale.getDefault()) }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(FocusSchedule.dayLabel(day), fontSize = 15.sp, color = if (on) accent else LauncherColors.Text)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeDialog(title: String, initial: LocalTime, use24h: Boolean, onPick: (LocalTime) -> Unit, onDismiss: () -> Unit) {
+    val accent = LocalAccent.current
+    val state = rememberTimePickerState(initial.hour, initial.minute, use24h)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = LauncherColors.Surface,
+        titleContentColor = LauncherColors.Text,
+        title = { Text(title) },
+        text = {
+            TimePicker(
+                state = state,
+                colors = TimePickerDefaults.colors(
+                    clockDialColor = LauncherColors.Background,
+                    clockDialSelectedContentColor = LauncherColors.Background,
+                    clockDialContentColor = LauncherColors.Text,
+                    selectorColor = accent,
+                    containerColor = LauncherColors.Surface,
+                    periodSelectorBorderColor = LauncherColors.Outline,
+                    periodSelectorSelectedContainerColor = accent.copy(alpha = 0.25f),
+                    periodSelectorSelectedContentColor = accent,
+                    periodSelectorContentColor = LauncherColors.TextSecondary,
+                    timeSelectorSelectedContainerColor = accent.copy(alpha = 0.25f),
+                    timeSelectorSelectedContentColor = accent,
+                    timeSelectorContainerColor = LauncherColors.Background,
+                    timeSelectorContentColor = LauncherColors.Text,
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text("OK", color = accent) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = LauncherColors.TextSecondary) }
+        },
+    )
+}
+
 /** Full-screen editor for one custom mode. Every change is saved immediately. */
 @Composable
 internal fun FocusModeDialog(
     mode: FocusMode,
     apps: List<AppEntry>,
     hasListenerAccess: Boolean,
+    use24h: Boolean,
     onChange: ((FocusMode) -> FocusMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val accent = LocalAccent.current
     val context = LocalContext.current
+    var pickingTime by remember { mutableStateOf<Boolean?>(null) } // true = start, false = end
+    val schedule = mode.schedule
+    fun editSchedule(change: (Schedule) -> Schedule) = onChange { it.copy(schedule = change(it.schedule)) }
     // Edited locally so typing isn't disturbed by the round trip through DataStore.
     var name by remember(mode.id) { mutableStateOf(mode.name) }
 
+    pickingTime?.let { isStart ->
+        TimeDialog(
+            title = if (isStart) "Starts" else "Ends",
+            initial = if (isStart) schedule.start else schedule.end,
+            use24h = use24h,
+            onPick = { t -> editSchedule { if (isStart) it.copy(start = t) else it.copy(end = t) }; pickingTime = null },
+            onDismiss = { pickingTime = null },
+        )
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         LazyColumn(
@@ -119,6 +244,42 @@ internal fun FocusModeDialog(
                         .fillMaxWidth()
                         .padding(top = 8.dp),
                 )
+            }
+
+            item { SectionTitle("Schedule") }
+            item {
+                SwitchRow(
+                    title = "Turn on automatically",
+                    subtitle = if (schedule.isActive) FocusSchedule.describe(schedule, use24h)
+                    else if (schedule.enabled) "Pick at least one day" else "Off: switch it by hand from the home screen",
+                    checked = schedule.enabled,
+                    onChange = { on -> editSchedule { it.copy(enabled = on) } },
+                )
+            }
+            if (schedule.enabled) {
+                item {
+                    DayChips(schedule.days) { day, on ->
+                        editSchedule { it.copy(days = if (on) it.days + day else it.days - day) }
+                    }
+                }
+                item {
+                    SettingRow(
+                        label = "Starts",
+                        value = FocusSchedule.formatTime(schedule.start, use24h),
+                        icon = {},
+                        onClick = { pickingTime = true },
+                    )
+                }
+                item {
+                    val nextDay = !schedule.end.isAfter(schedule.start)
+                    SettingRow(
+                        label = "Ends",
+                        value = FocusSchedule.formatTime(schedule.end, use24h) + if (nextDay) " next day" else "",
+                        icon = {},
+                        onClick = { pickingTime = false },
+                    )
+                }
+                item { Hint("Switching by hand still works; the schedule takes over again at its next start or end.") }
             }
 
             item { SectionTitle("Calls from") }
