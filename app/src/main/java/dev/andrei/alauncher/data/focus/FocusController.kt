@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.service.notification.Condition
 import android.service.notification.ZenPolicy
 import androidx.annotation.RequiresApi
@@ -93,6 +94,12 @@ class FocusController(context: Context, private val settings: SettingsRepository
         ContextCompat.registerReceiver(app, object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) = refresh()
         }, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    /** Applies the saved settings now and returns when done (for alarm/boot receivers). */
+    suspend fun syncNow() {
+        if (Build.VERSION.SDK_INT < 29) return
+        sync(settings.current().focus)
     }
 
     /** Re-checks the system (Home resumed, permission changed, DND changed elsewhere). */
@@ -180,7 +187,10 @@ class FocusController(context: Context, private val settings: SettingsRepository
                 .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
                 .setType(AutomaticZenRule.TYPE_OTHER)
                 .setManualInvocationAllowed(true)
-                .setTriggerDescription("Switched from ALauncher")
+                .setTriggerDescription(
+                    if (mode.schedule.isActive) FocusSchedule.describe(mode.schedule, DateFormat.is24HourFormat(app))
+                    else "Switched from ALauncher",
+                )
                 .build()
         } else {
             AutomaticZenRule(

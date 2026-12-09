@@ -234,7 +234,7 @@ Each custom mode can turn itself on and off on chosen **days of the week** betwe
   provider apps can't use). One alarm at a time, for the nearest boundary across all modes.
 - **Timing:** exact if the user allows *Alarms & reminders* (`SCHEDULE_EXACT_ALARM`,
   optional, Android 12+; asked from the schedule screen, explained). Without it,
-  Android may run the switch some minutes late (inexact alarm window). `USE_EXACT_ALARM` is
+  Android may run the switch up to ~10 minutes late (`setWindow` with the 10-minute minimum; a plain inexact alarm got a 1-hour window on API 37). `USE_EXACT_ALARM` is
   not used (Play restricts it to alarm/calendar apps).
 - Receivers: the alarm, `BOOT_COMPLETED` (`RECEIVE_BOOT_COMPLETED`), `TIME_SET`,
   `TIMEZONE_CHANGED`, `MY_PACKAGE_REPLACED`. Each recomputes and reschedules.
@@ -253,6 +253,10 @@ Each custom mode can turn itself on and off on chosen **days of the week** betwe
 **Steps**
 6. Schedule model, storage, editor UI, `FocusSchedule` logic + unit tests. Done (no system effect yet).
 7. Scheduler: alarms, receivers, catch-up, manual-override rule, Home "until" text,
-   exact-alarm permission flow.
+   exact-alarm permission flow. Done; verified on API 37 by moving the clock: exact switch
+   at 09:00:00, manual Default held until the next boundary, end at 17:00, state kept and
+   alarm re-armed after reboot, clock change re-applies the schedule. A schedule edit only
+   switches a mode on if now is inside its window, or off if the running scheduled mode is
+   now outside it (a mode turned on by hand is otherwise kept).
 8. Emulator verification (set the clock around boundaries, reboot), README/privacy/store
    text. Real-phone check joins step 5.

@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- Focus modes: vibrate for notifications from allowed apps. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Focus mode schedules: re-arm the schedule after a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Focus mode schedules: switch on time. Optional ("Alarms & reminders"); inexact without it. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <!-- Package visibility (Android 11+): see every app that has a launcher entry. -->
     <queries>
@@ -50,6 +54,20 @@
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:label="ALauncher settings" />
+
+        <!-- Focus mode schedules: the alarm, and events after which the schedule is re-applied. -->
+        <receiver
+            android:name=".data.focus.FocusScheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="dev.andrei.alauncher.action.FOCUS_SCHEDULE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Focus modes (opt-in): lets allowed apps' notifications through. Disabled until the
              user turns focus modes on, so it isn't listed under Notification access before. -->

@@ -19,6 +19,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -95,6 +96,14 @@ class SettingsRepository(context: Context) {
     }
 
     fun setActiveFocus(id: Int) = edit { it[Keys.FOCUS_ACTIVE] = id }
+
+    /** Like [setActiveFocus], but returns once it is saved (for alarm/boot receivers). */
+    suspend fun setActiveFocusNow(id: Int) {
+        store.edit { it[Keys.FOCUS_ACTIVE] = id }
+    }
+
+    /** The saved settings as of now (waits for the first read). */
+    suspend fun current(): LauncherSettings = flow.first()
 
     fun updateFocusMode(id: Int, transform: (FocusMode) -> FocusMode) = edit { p ->
         val key = Keys.focusMode(id)

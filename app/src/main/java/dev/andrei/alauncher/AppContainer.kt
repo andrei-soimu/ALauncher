@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import dev.andrei.alauncher.data.apps.AppRepository
 import dev.andrei.alauncher.data.focus.FocusController
+import dev.andrei.alauncher.data.focus.FocusScheduler
 import dev.andrei.alauncher.data.prefs.SettingsRepository
 import dev.andrei.alauncher.data.torch.TorchController
 import dev.andrei.alauncher.data.weather.WeatherRepository
@@ -15,6 +16,7 @@ class AppContainer(context: Context) {
     val settings = SettingsRepository(context.applicationContext)
     val weather = WeatherRepository(context.applicationContext)
     val focus = FocusController(context.applicationContext, settings)
+    val focusScheduler = FocusScheduler(context.applicationContext, settings, focus)
 }
 
 class LauncherApplication : Application() {
@@ -25,6 +27,7 @@ class LauncherApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.focus.start()
+        container.focusScheduler.start()
     }
 }
 

@@ -49,6 +49,10 @@ import androidx.compose.ui.unit.sp
 import dev.andrei.alauncher.R
 import dev.andrei.alauncher.data.apps.AppEntry
 import dev.andrei.alauncher.data.focus.FocusSettings
+import dev.andrei.alauncher.data.focus.FocusSchedule
+import dev.andrei.alauncher.ui.settings.use24Hour
+import androidx.compose.ui.platform.LocalContext
+import java.time.ZonedDateTime
 import dev.andrei.alauncher.ui.theme.LauncherColors
 
 @Composable
@@ -112,7 +116,16 @@ fun HomeScreen(
                 )
             }
             if (focus.enabled) {
+                val context = LocalContext.current
+                // Re-checked every minute along with the clock.
+                val until = remember(focus, clock.time, clockFormat) {
+                    val active = focus.active ?: return@remember null
+                    FocusSchedule.activeAt(focus.modes, ZonedDateTime.now())
+                        ?.takeIf { it.modeId == active.id }
+                        ?.let { FocusSchedule.formatTime(it.end.toLocalTime(), use24Hour(context, clockFormat)) }
+                }
                 FocusLine(
+                    until = until,
                     focus = focus,
                     onSelect = onSelectFocus,
                     onEdit = onEditFocus,

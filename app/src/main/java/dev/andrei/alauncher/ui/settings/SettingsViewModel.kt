@@ -13,6 +13,7 @@ import dev.andrei.alauncher.data.apps.AppEntry
 import dev.andrei.alauncher.data.apps.AppRepository
 import dev.andrei.alauncher.data.dock.DockAction
 import dev.andrei.alauncher.data.focus.FocusController
+import dev.andrei.alauncher.data.focus.FocusScheduler
 import dev.andrei.alauncher.data.focus.FocusMode
 import dev.andrei.alauncher.data.prefs.AccentColor
 import dev.andrei.alauncher.data.prefs.ClockFormatPref
@@ -47,7 +48,11 @@ class SettingsViewModel(
     private val settings: SettingsRepository,
     private val weather: WeatherRepository,
     private val focus: FocusController,
+    private val scheduler: FocusScheduler,
 ) : ViewModel() {
+
+    fun canScheduleExact() = scheduler.canScheduleExact()
+    fun exactAlarmIntent() = scheduler.exactAlarmSettingsIntent()
 
     fun hasFocusAccess() = focus.hasAccess()
     fun focusAccessIntent() = focus.accessSettingsIntent()

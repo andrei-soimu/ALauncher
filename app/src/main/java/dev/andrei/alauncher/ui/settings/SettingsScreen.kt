@@ -89,10 +89,12 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
     val context = LocalContext.current
     var hasFocusAccess by remember { mutableStateOf(viewModel.hasFocusAccess()) }
     var hasListenerAccess by remember { mutableStateOf(viewModel.hasListenerAccess()) }
+    var canExact by remember { mutableStateOf(viewModel.canScheduleExact()) }
     var focusPrompt by remember { mutableStateOf<FocusPrompt?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasFocusAccess = viewModel.hasFocusAccess()
         hasListenerAccess = viewModel.hasListenerAccess()
+        canExact = viewModel.canScheduleExact()
         viewModel.refreshFocus()
     }
     val s = state.settings
@@ -338,6 +340,8 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
                 apps = state.packages,
                 hasListenerAccess = hasListenerAccess,
                 use24h = use24h,
+                canScheduleExact = canExact,
+                onAllowExact = { context.startActivity(viewModel.exactAlarmIntent()) },
                 onChange = { transform -> viewModel.updateFocusMode(id, transform) },
                 onDismiss = { editingMode = null },
             )

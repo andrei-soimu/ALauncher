@@ -180,6 +180,8 @@ internal fun FocusModeDialog(
     apps: List<AppEntry>,
     hasListenerAccess: Boolean,
     use24h: Boolean,
+    canScheduleExact: Boolean,
+    onAllowExact: () -> Unit,
     onChange: ((FocusMode) -> FocusMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -280,6 +282,14 @@ internal fun FocusModeDialog(
                     )
                 }
                 item { Hint("Switching by hand still works; the schedule takes over again at its next start or end.") }
+                if (!canScheduleExact) {
+                    item {
+                        Column {
+                            Hint("Android may switch up to about 10 minutes late unless ALauncher is allowed to set alarms (Alarms & reminders).")
+                            TextButton(onClick = onAllowExact) { Text("Allow", color = accent) }
+                        }
+                    }
+                }
             }
 
             item { SectionTitle("Calls from") }

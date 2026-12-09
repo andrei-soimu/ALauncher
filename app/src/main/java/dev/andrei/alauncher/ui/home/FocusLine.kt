@@ -41,6 +41,8 @@ fun FocusLine(
     onSelect: (Int) -> Unit,
     onEdit: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** End time of the running scheduled window, e.g. "07:00"; null if switched by hand. */
+    until: String? = null,
 ) {
     val accent = LocalAccent.current
     val haptics = LocalHapticFeedback.current
@@ -70,7 +72,7 @@ fun FocusLine(
                     .background(if (active != null) accent else LauncherColors.Disabled, CircleShape),
             )
             Text(
-                text = active?.let { "${it.name} on" } ?: "No focus mode",
+                text = active?.let { "${it.name} on" + (until?.let { u -> " · until $u" } ?: "") } ?: "No focus mode",
                 fontSize = 15.sp,
                 color = if (active != null) LauncherColors.TextSecondary else LauncherColors.TextMuted,
             )
