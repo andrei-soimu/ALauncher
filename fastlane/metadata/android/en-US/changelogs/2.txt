@@ -1,0 +1,1 @@
+New: optional focus modes. Two modes of your own (e.g. Focus, Sleep) silence the phone except chosen apps and callers; repeat callers get through. Switch from the home screen or on a schedule (days and times). Off unless you turn them on.
