@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import dev.andrei.alauncher.data.apps.AppEntry
 import dev.andrei.alauncher.data.apps.AppRepository
 import dev.andrei.alauncher.data.dock.DockAction
+import dev.andrei.alauncher.data.focus.FocusMode
 import dev.andrei.alauncher.data.prefs.AccentColor
 import dev.andrei.alauncher.data.prefs.ClockFormatPref
 import dev.andrei.alauncher.data.prefs.FavouritesOps
@@ -29,6 +30,8 @@ data class SettingsUiState(
     val favourites: List<AppEntry> = emptyList(),
     /** Apps that could still be added as favourites. */
     val addable: List<AppEntry> = emptyList(),
+    /** One entry per package, for the focus-mode app picker. */
+    val packages: List<AppEntry> = emptyList(),
 )
 
 data class CitySearchState(
@@ -88,6 +91,7 @@ class SettingsViewModel(
                 settings = s,
                 favourites = favKeys.mapNotNull { byKey[it] },
                 addable = all.filter { it.key !in favKeys },
+                packages = all.distinctBy { it.packageName },
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -97,4 +101,6 @@ class SettingsViewModel(
     fun setDockSlot(slot: Int, action: DockAction) = settings.setDockSlot(slot, action)
     fun setClockFormat(format: ClockFormatPref) = settings.setClockFormat(format)
     fun setAccent(accent: AccentColor) = settings.setAccent(accent)
+    fun setFocusEnabled(enabled: Boolean) = settings.setFocusEnabled(enabled)
+    fun updateFocusMode(id: Int, transform: (FocusMode) -> FocusMode) = settings.updateFocusMode(id, transform)
 }

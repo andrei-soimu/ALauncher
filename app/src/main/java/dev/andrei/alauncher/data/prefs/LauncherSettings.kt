@@ -1,6 +1,7 @@
 package dev.andrei.alauncher.data.prefs
 
 import dev.andrei.alauncher.data.dock.DockAction
+import dev.andrei.alauncher.data.focus.FocusSettings
 import dev.andrei.alauncher.data.weather.Place
 import dev.andrei.alauncher.data.weather.TemperatureUnit
 import java.util.Locale
@@ -27,6 +28,7 @@ data class LauncherSettings(
     val weatherMode: WeatherMode = WeatherMode.NONE,
     val city: Place? = null,
     val temperatureUnit: TemperatureUnit = defaultUnit(),
+    val focus: FocusSettings = FocusSettings(),
 ) {
     /** Changes when the weather source changes, so cached weather for another place is dropped. */
     val weatherSourceKey: String

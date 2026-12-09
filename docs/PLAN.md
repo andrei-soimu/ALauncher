@@ -81,7 +81,7 @@ app/src/main/java/.../alauncher/
    - **You:** create your release key and install on your phone (README).
    - **Before F-Droid:** ~~choose a free licence~~ AGPL-3.0-only (`LICENSE`, as KumoKeep; use `License: AGPL-3.0-only` in the F-Droid metadata); public source repo; screenshots in `fastlane/.../images/phoneScreenshots`.
    - **Before Play:** developer account; 512×512 icon PNG, 1024×500 feature graphic, screenshots; host the privacy policy at a URL and fill in date + contact; Data safety form (location optional, shared with Open-Meteo for weather).
-9. ⬜ **Focus modes**: see §9.
+9. 🔶 **Focus modes**: see §9. Step 1 (model, storage, opt-in switch, settings) done.
 
 ## 6. Testing
 

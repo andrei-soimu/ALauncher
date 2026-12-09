@@ -83,6 +83,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     var pickingApp by remember { mutableStateOf(false) }
     var pickingSlot by remember { mutableStateOf<Int?>(null) }
+    var editingMode by remember { mutableStateOf<Int?>(null) }
     val s = state.settings
     val search by viewModel.search.collectAsStateWithLifecycle()
 
@@ -168,28 +169,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
 
         // Weather
         item { SectionTitle("Weather") }
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .toggleable(value = s.weatherEnabled, role = Role.Switch) { viewModel.setWeatherEnabled(it) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Show weather", fontSize = 18.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = s.weatherEnabled,
-                    onCheckedChange = null,
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = LocalAccent.current,
-                        checkedThumbColor = LauncherColors.Background,
-                        uncheckedTrackColor = LauncherColors.Background,
-                        uncheckedBorderColor = LauncherColors.Outline,
-                        uncheckedThumbColor = LauncherColors.TextMuted,
-                    ),
-                )
-            }
-        }
+        item { SwitchRow("Show weather", checked = s.weatherEnabled, onChange = viewModel::setWeatherEnabled) }
         if (s.weatherEnabled) {
             item {
                 ChoiceRow(
@@ -246,6 +226,27 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
             }
         }
 
+        // Focus modes (opt-in)
+        item { SectionTitle("Focus modes") }
+        item {
+            SwitchRow(
+                title = "Use focus modes",
+                subtitle = "Silence everything except the apps and callers you choose. Off: nothing changes.",
+                checked = s.focus.enabled,
+                onChange = viewModel::setFocusEnabled,
+            )
+        }
+        if (s.focus.enabled) {
+            items(s.focus.modes, key = { "focus-${it.id}" }) { mode ->
+                SettingRow(
+                    label = mode.name,
+                    value = focusSummary(mode, state.packages),
+                    icon = {},
+                    onClick = { editingMode = mode.id },
+                )
+            }
+        }
+
         // Accent
         item { SectionTitle("Accent colour") }
         item {
@@ -285,6 +286,16 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
             onDismiss = { pickingApp = false },
         )
     }
+    editingMode?.let { id ->
+        s.focus.modes.firstOrNull { it.id == id }?.let { mode ->
+            FocusModeDialog(
+                mode = mode,
+                apps = state.packages,
+                onChange = { transform -> viewModel.updateFocusMode(id, transform) },
+                onDismiss = { editingMode = null },
+            )
+        }
+    }
     pickingSlot?.let { slot ->
         DockActionDialog(
             title = "${SLOT_NAMES.getOrElse(slot) { "Slot" }} shortcut",
@@ -296,7 +307,7 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text = text.uppercase(),
         fontSize = 13.sp,
@@ -310,7 +321,35 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun Hint(text: String, modifier: Modifier = Modifier) {
+internal fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, subtitle: String? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.Light, color = LauncherColors.Text)
+            subtitle?.let { Text(it, fontSize = 13.sp, color = LauncherColors.TextSecondary) }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = LocalAccent.current,
+                checkedThumbColor = LauncherColors.Background,
+                uncheckedTrackColor = LauncherColors.Background,
+                uncheckedBorderColor = LauncherColors.Outline,
+                uncheckedThumbColor = LauncherColors.TextMuted,
+            ),
+        )
+    }
+}
+
+@Composable
+internal fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(text, fontSize = 14.sp, color = LauncherColors.TextSecondary, modifier = modifier.padding(vertical = 8.dp))
 }
 
@@ -412,7 +451,7 @@ private fun CitySearchField(query: String, searching: Boolean, onQueryChange: (S
 }
 
 @Composable
-private fun SettingRow(label: String, value: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+internal fun SettingRow(label: String, value: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -428,7 +467,7 @@ private fun SettingRow(label: String, value: String, icon: @Composable () -> Uni
 }
 
 @Composable
-private fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+internal fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     val accent = LocalAccent.current
     // Wraps onto a second line at large font sizes instead of running off screen.
     FlowRow(

@@ -6,7 +6,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.intPreferencesKey
 import dev.andrei.alauncher.data.dock.DockAction
+import dev.andrei.alauncher.data.focus.FocusCodec
+import dev.andrei.alauncher.data.focus.FocusMode
+import dev.andrei.alauncher.data.focus.FocusSettings
 import dev.andrei.alauncher.data.weather.Place
 import dev.andrei.alauncher.data.weather.TemperatureUnit
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +39,9 @@ class SettingsRepository(context: Context) {
         val WEATHER_MODE = stringPreferencesKey("weather_mode")
         val WEATHER_CITY = stringPreferencesKey("weather_city")
         val TEMP_UNIT = stringPreferencesKey("temperature_unit")
+        val FOCUS_ENABLED = booleanPreferencesKey("focus_enabled")
+        val FOCUS_ACTIVE = intPreferencesKey("focus_active")
+        fun focusMode(id: Int) = stringPreferencesKey("focus_mode_$id")
     }
 
     private val flow: Flow<LauncherSettings> = store.data.map { p ->
@@ -47,6 +54,11 @@ class SettingsRepository(context: Context) {
             weatherMode = SettingsCodec.decodeEnum(p[Keys.WEATHER_MODE], WeatherMode.NONE),
             city = SettingsCodec.decodePlace(p[Keys.WEATHER_CITY]),
             temperatureUnit = SettingsCodec.decodeEnum(p[Keys.TEMP_UNIT], LauncherSettings.defaultUnit()),
+            focus = FocusSettings(
+                enabled = p[Keys.FOCUS_ENABLED] ?: false,
+                activeId = p[Keys.FOCUS_ACTIVE] ?: FocusSettings.DEFAULT_ID,
+                modes = FocusMode.DEFAULTS.map { FocusCodec.decode(it.id, p[Keys.focusMode(it.id)]) },
+            ),
         )
     }
 
@@ -74,6 +86,17 @@ class SettingsRepository(context: Context) {
     fun useCity(place: Place) = edit {
         it[Keys.WEATHER_MODE] = WeatherMode.CITY.name
         it[Keys.WEATHER_CITY] = SettingsCodec.encodePlace(place)
+    }
+
+    /** Turning focus modes off also returns to Default; mode settings are kept. */
+    fun setFocusEnabled(enabled: Boolean) = edit {
+        it[Keys.FOCUS_ENABLED] = enabled
+        if (!enabled) it[Keys.FOCUS_ACTIVE] = FocusSettings.DEFAULT_ID
+    }
+
+    fun updateFocusMode(id: Int, transform: (FocusMode) -> FocusMode) = edit { p ->
+        val key = Keys.focusMode(id)
+        p[key] = FocusCodec.encode(transform(FocusCodec.decode(id, p[key])))
     }
 
     private fun edit(block: (MutablePreferences) -> Unit) {
