@@ -9,7 +9,7 @@ weather and the few apps you actually use, by name. No icons, no widgets, no clu
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_app_options.png" width="190" alt="Long-press menu: add to favourites, app info, uninstall">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_settings.png" width="190" alt="Settings: favourites and bottom shortcuts">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_settings_weather.png" width="190" alt="Settings: clock, weather and accent colour">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_focus_mode.png" width="190" alt="Editing a focus mode: who can call, other apps' notifications and the allowed apps">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_focus_mode.png" width="190" alt="Editing a focus mode: its schedule (Mon–Fri 9:00 AM–5:00 PM) and who can call">
 </p>
 
 ## Features
@@ -23,7 +23,8 @@ weather and the few apps you actually use, by name. No icons, no widgets, no clu
 - **Focus modes (optional, off by default):** two modes of your own, for example Focus and
   Sleep. Each one silences the phone except the apps you choose and the people you let
   call; a second call from the same number within 15 minutes always rings. Switch from the
-  home screen.
+  home screen, or let a mode turn itself on and off on a schedule (for example Sleep,
+  every day 22:30–07:00).
 - 12 or 24-hour clock, four accent colours, black (AMOLED-friendly) background.
 - Small (about 1.5 MB), no ads, no tracking, no account, no Google Play Services.
 
@@ -54,7 +55,7 @@ gh attestation verify alauncher-1.0.0.apk --repo andrei-soimu/ALauncher
 | Open alarms / your calendar | Tap the clock / the date. |
 | Refresh the weather | Tap it. It also refreshes by itself when you return home and it is over 30 minutes old. |
 | Torch on or off | Tap the torch button; it lights up while the torch is on. |
-| Switch focus mode | Tap the line under the weather (shown once focus modes are on). Long-press it to edit the mode. |
+| Switch focus mode | Tap the line under the weather (shown once focus modes are on); a scheduled mode shows when it ends. Long-press it to edit the mode. |
 
 ### Focus modes
 
@@ -67,6 +68,13 @@ ALauncher only uses while focus modes are on:
   Settings › Modes, where they can be switched too.
 - **Notification access** lets your allowed apps still make a sound. Notifications from
   other apps stay silently in the notification shade, or are removed if you pick *Hide*.
+
+**Schedules:** in a mode's settings, turn on *Turn on automatically*, pick the days and
+the start and end times. An end time earlier than the start means the next morning, so
+22:30–07:00 runs overnight. Switching by hand still works and holds until the next
+scheduled start or end. If two schedules overlap, the one that started last wins.
+Switches happen on time if you allow *Alarms & reminders* when asked; otherwise Android
+may run them up to about 10 minutes late. Schedules carry on after a restart.
 
 If you installed ALauncher from a download, Android 13 and newer may call notification
 access a *restricted setting*. Open App info for ALauncher, tap ⋮ › *Allow restricted

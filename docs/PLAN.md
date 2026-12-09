@@ -81,7 +81,7 @@ app/src/main/java/.../alauncher/
    - **You:** create your release key and install on your phone (README).
    - **Before F-Droid:** ~~choose a free licence~~ AGPL-3.0-only (`LICENSE`, as KumoKeep; use `License: AGPL-3.0-only` in the F-Droid metadata); public source repo; screenshots in `fastlane/.../images/phoneScreenshots`.
    - **Before Play:** developer account; 512×512 icon PNG, 1024×500 feature graphic, screenshots; host the privacy policy at a URL and fill in date + contact; Data safety form (location optional, shared with Open-Meteo for weather).
-9. 🔶 **Focus modes**: see §9. Steps 1–4 done; step 5 (real-phone pass) left.
+9. 🔶 **Focus modes**: see §9. Steps 1–4 and 6–8 (schedules) done; step 5 (real-phone pass) left.
 
 ## 6. Testing
 
@@ -195,7 +195,8 @@ Call options per mode: *Nobody* · *Starred contacts* · *All contacts* · *Ever
    component on opt-out also makes Android withdraw notification access (API 37), so
    opting back in asks for it again; full-screen dialogs now draw behind the system bars.
 5. **Real-phone pass**: sound/vibration, starred and repeat calls, reboot with a mode on,
-   opt out with a mode active (DND must turn off and stay off).
+   opt out with a mode active (DND must turn off and stay off); a schedule switching on and
+   off on time with and without *Alarms & reminders*, and across a real overnight.
 
 Testing on the emulator: incoming calls with `adb emu gsm call <number>`; test
 notifications with `adb shell cmd notification post`.
@@ -259,4 +260,4 @@ Each custom mode can turn itself on and off on chosen **days of the week** betwe
    switches a mode on if now is inside its window, or off if the running scheduled mode is
    now outside it (a mode turned on by hand is otherwise kept).
 8. Emulator verification (set the clock around boundaries, reboot), README/privacy/store
-   text. Real-phone check joins step 5.
+   text. Real-phone check joins step 5. Done.

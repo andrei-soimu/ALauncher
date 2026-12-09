@@ -21,7 +21,8 @@ Focus modes are off unless you turn them on. While they are on:
   the device.
 - **Calls:** who may ring is enforced by Android's own Do Not Disturb, using your starred
   contacts or contacts as you choose. ALauncher does not read your contacts or call log.
-- Your mode settings (names, allowed apps, call choices) are stored only on your device.
+- Your mode settings (names, allowed apps, call choices, schedules) are stored only on your
+  device. Schedules use Android's alarm service to switch modes at the times you set.
 
 Turning focus modes off removes ALauncher's Do Not Disturb modes and stops it looking at
 notifications.
@@ -51,6 +52,8 @@ Location is **optional**. ALauncher only asks for **approximate** location, and 
 | Do Not Disturb access (optional) | Focus modes: silence the phone and let chosen callers through |
 | Notification access (optional) | Focus modes: let your allowed apps' notifications make a sound |
 | Vibrate | Focus modes: vibrate for allowed apps' notifications |
+| Run at startup | Focus mode schedules: set the next switch again after a restart |
+| Alarms & reminders (optional) | Focus mode schedules: switch exactly on time |
 
 ## Contact
 
