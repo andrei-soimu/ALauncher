@@ -20,6 +20,8 @@ https://claude.ai/artifact/GkwYEdC4bkzos7Afn316zU (Home + App drawer).
 **Settings** (long-press on empty Home area)
 - Pick / reorder favourites, pick the 3 dock shortcuts, 12/24h override, °C/°F, weather on/off, accent colour.
 
+**Focus modes** (milestone 9, optional, off by default): Default plus two custom modes that allow only chosen apps' notifications and chosen callers.
+
 **Out of scope for v1:** widgets, icon packs, folders, notifications badges, search bar, wallpaper picker, work-profile apps (v1.1).
 
 ## 2. Tech stack
@@ -79,6 +81,7 @@ app/src/main/java/.../alauncher/
    - **You:** create your release key and install on your phone (README).
    - **Before F-Droid:** ~~choose a free licence~~ AGPL-3.0-only (`LICENSE`, as KumoKeep; use `License: AGPL-3.0-only` in the F-Droid metadata); public source repo; screenshots in `fastlane/.../images/phoneScreenshots`.
    - **Before Play:** developer account; 512×512 icon PNG, 1024×500 feature graphic, screenshots; host the privacy policy at a URL and fill in date + contact; Data safety form (location optional, shared with Open-Meteo for weather).
+9. ⬜ **Focus modes**: see §9.
 
 ## 6. Testing
 
@@ -98,3 +101,105 @@ app/src/main/java/.../alauncher/
 - Package name / applicationId (proposed: `dev.andrei.alauncher`).
 - ~~Weather: automatic location vs. manual city~~ → both; user picks in settings.
 - Distribution: Play Store, F-Droid, or personal sideload.
+
+## 9. Milestone 9: Focus modes
+
+Three modes: **Default** (the phone behaves normally) and two **custom modes**. Each custom
+mode lets through notifications from the apps you pick, plus calls from the contacts you
+pick; everything else is silenced. A second call from the same number within 15 minutes
+always gets through (optional, on by default). Alarms always ring.
+
+### 9.0 Opt-in: off unless the user turns it on
+
+Focus modes are **off by default**. A user who never turns them on sees nothing new and
+grants no new permissions, and ALauncher behaves exactly as it did before milestone 9.
+
+- **Settings › Focus modes › "Use focus modes"** switch, default off. The rest of the
+  Modes settings and the Home mode line appear only when it is on.
+- **Nothing system-wide while off:** no DND rules exist, and the
+  `NotificationListenerService` component ships **disabled** in the manifest
+  (`android:enabled="false"`). The system never binds it, and ALauncher doesn't appear in
+  *Notification access* until the user opts in. The switch enables it with
+  `PackageManager.setComponentEnabledSetting`.
+- **Permissions only on demand:** turning the switch on explains what the two
+  permissions are for, then opens each system screen. Notification access can be skipped:
+  modes then silence everything apart from the allowed calls, and the app list is greyed
+  out with a *Grant* button.
+- **Turning it off** switches back to Default, removes all of ALauncher's DND rules,
+  disables the listener component, and offers buttons to the two system screens so the
+  user can revoke the permissions (an app can't revoke them itself). Mode settings are
+  kept in case it is turned on again.
+- **Store builds:** the same opt-in applies, so the store description can say
+  "optional".
+
+### 9.1 How it works
+
+Two layers, because Do Not Disturb (DND) alone can't allow individual apps chosen by
+another app, and a notification listener alone acts only after the sound has played.
+
+| Layer | Android API | Permission (user grants once in system settings) | Does |
+|---|---|---|---|
+| Silence + calls | `NotificationManager` DND: an `AutomaticZenRule` per custom mode with a `ZenPolicy` (API 29+); `setNotificationPolicy` + `setInterruptionFilter(PRIORITY)` on API 26–28 | *Do Not Disturb access* (`ACCESS_NOTIFICATION_POLICY`) | Silences all notifications. Lets calls through from **starred contacts** (`PRIORITY_SENDERS_STARRED`), and **repeat callers** (`PRIORITY_CATEGORY_REPEAT_CALLERS`, the system's 15-minute rule). Alarms allowed. |
+| Per-app allow list | `NotificationListenerService` | *Notification access* | For an allowed app: plays the default notification sound / vibration itself (respecting ringer mode and silent updates such as `FLAG_ONLY_ALERT_ONCE`, rate-limited). For any other app: leaves it silent in the shade (**Silent**, default) or removes it (**Hide**, `cancelNotification`). Ongoing notifications (music, navigation, calls) are never touched. |
+
+On Android 15+ the rules also appear under the system's **Settings › Modes**, so they can
+be seen and switched off there too. Nothing leaves the phone; the listener keeps no history.
+
+**Calls, "selected contacts":** v1 uses the phone's **starred contacts**. The mode's
+settings show how many are starred and open the Contacts app to change them. A separate
+ALauncher-only contact list would need the launcher to hold the call-screening role
+(`CallScreeningService` + `ROLE_CALL_SCREENING`) and its own repeat-caller logic; this is
+deferred to a later version (§9.5).
+
+Call options per mode: *Nobody* · *Starred contacts* · *All contacts* · *Everyone*, plus the
+*Repeat callers* switch.
+
+### 9.2 Settings and data
+
+- `FocusMode` in `data/focus/`: `id` (1, 2), `name` (user-editable, default "Focus" / "Sleep"),
+  `allowedApps: Set<String>` (package names; covers all user profiles), `calls`,
+  `repeatCallers`, `others: Silent | Hide`.
+- Active mode stored in DataStore (`launcher_settings`); encoded with the existing
+  `SettingsCodec` approach and unit-tested like it.
+- Settings screen: new **Modes** section with one row per custom mode, opening a sub-screen
+  that has the name, app picker (all apps, checkboxes, A–Z like the drawer), calls,
+  repeat callers, Silent/Hide, and permission status rows with *Grant* buttons.
+
+### 9.3 Home
+
+- Only when focus modes are turned on (§9.0): a small line under the weather showing
+  the active mode, with a dim "Default" when no custom mode is active.
+- Tap: a small menu with the three modes. Long-press: that mode's settings.
+- If a needed permission is missing when switching, show what is needed and open the
+  right system screen; don't switch until it is granted.
+- Stays in sync when DND is turned off from Quick Settings or system Modes
+  (`ACTION_INTERRUPTION_FILTER_CHANGED` and the rule's state); the line then returns to
+  Default. Survives reboots (the system keeps the rule; the listener rebinds itself).
+
+### 9.4 Steps (one commit each)
+
+1. **Mode model + storage + settings UI** (no system effect yet), including the
+   opt-in switch (§9.0); unit tests.
+2. **DND layer**: opt-in/opt-out flow (rules removed on opt-out), permission flow, create/update/remove `AutomaticZenRule`s, apply the call
+   policy, API 26–28 fallback, external-change sync, Home mode line.
+3. **Notification listener**: shipped disabled, enabled/disabled by the opt-in switch; allow/silence/hide logic as a pure, unit-tested
+   `decide(notification, mode)` function; re-alert for allowed apps.
+4. **Polish**: TalkBack labels, landscape, large font; README (user section + privacy),
+   `docs/PRIVACY.md`, fastlane description, screenshots.
+5. **Real-phone pass**: sound/vibration, starred and repeat calls, reboot with a mode on,
+   opt out with a mode active (DND must turn off and stay off).
+
+Testing on the emulator: incoming calls with `adb emu gsm call <number>`; test
+notifications with `adb shell cmd notification post`.
+
+### 9.5 Later / not in v1
+
+- ALauncher-only contact list via call screening (see §9.1).
+- Scheduled modes (e.g. Sleep 23:00–07:00); `AutomaticZenRule` supports this.
+- A third custom mode, or per-mode wallpaper/accent.
+
+### 9.6 Store notes
+
+- **Play:** notification-listener use must be declared and justified in the store listing
+  and Data safety form (processed on device, not collected). DND access needs no review.
+- **F-Droid:** no new anti-features.
