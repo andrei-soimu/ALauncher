@@ -13,6 +13,11 @@ import dev.andrei.alauncher.container
 import dev.andrei.alauncher.ui.theme.ALauncherTheme
 
 class SettingsActivity : ComponentActivity() {
+    companion object {
+        /** Opens this focus mode's editor straight away. */
+        const val EXTRA_FOCUS_MODE = "focus_mode"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -20,10 +25,10 @@ class SettingsActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            val vm: SettingsViewModel = viewModel { SettingsViewModel(container.appRepository, container.settings, container.weather) }
+            val vm: SettingsViewModel = viewModel { SettingsViewModel(container.appRepository, container.settings, container.weather, container.focus) }
             val state by vm.state.collectAsStateWithLifecycle()
             ALauncherTheme(accent = Color(state.settings.accent.argb)) {
-                SettingsScreen(state = state, viewModel = vm, onBack = ::finish)
+                SettingsScreen(state = state, viewModel = vm, onBack = ::finish, initialMode = intent.getIntExtra(EXTRA_FOCUS_MODE, 0).takeIf { it > 0 })
             }
         }
     }

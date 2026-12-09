@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.andrei.alauncher.data.apps.AppEntry
+import dev.andrei.alauncher.data.focus.FocusController
+import androidx.compose.ui.platform.LocalContext
 import dev.andrei.alauncher.data.dock.DockAction
 import dev.andrei.alauncher.data.prefs.AccentColor
 import dev.andrei.alauncher.data.prefs.ClockFormatPref
@@ -79,11 +81,18 @@ import dev.andrei.alauncher.ui.theme.UiIcons
 private val SLOT_NAMES = listOf("Left", "Middle", "Right")
 
 @Composable
-fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack: () -> Unit, initialMode: Int? = null) {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     var pickingApp by remember { mutableStateOf(false) }
     var pickingSlot by remember { mutableStateOf<Int?>(null) }
-    var editingMode by remember { mutableStateOf<Int?>(null) }
+    var editingMode by remember { mutableStateOf(initialMode) }
+    val context = LocalContext.current
+    var hasFocusAccess by remember { mutableStateOf(viewModel.hasFocusAccess()) }
+    var focusPrompt by remember { mutableStateOf<FocusPrompt?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasFocusAccess = viewModel.hasFocusAccess()
+        viewModel.refreshFocus()
+    }
     val s = state.settings
     val search by viewModel.search.collectAsStateWithLifecycle()
 
@@ -228,15 +237,32 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
 
         // Focus modes (opt-in)
         item { SectionTitle("Focus modes") }
-        item {
+        if (!FocusController.isSupported) {
+            item { Hint("Focus modes need Android 10 or newer.") }
+        } else item {
             SwitchRow(
                 title = "Use focus modes",
                 subtitle = "Silence everything except the apps and callers you choose. Off: nothing changes.",
                 checked = s.focus.enabled,
-                onChange = viewModel::setFocusEnabled,
+                onChange = { on ->
+                    viewModel.setFocusEnabled(on)
+                    focusPrompt = when {
+                        on && !hasFocusAccess -> FocusPrompt.GRANT
+                        !on && hasFocusAccess -> FocusPrompt.REVOKE
+                        else -> null
+                    }
+                },
             )
         }
-        if (s.focus.enabled) {
+        if (s.focus.enabled && FocusController.isSupported) {
+            item {
+                SettingRow(
+                    label = "Do Not Disturb access",
+                    value = if (hasFocusAccess) "Allowed" else "Needed · tap to allow",
+                    icon = {},
+                    onClick = { context.startActivity(viewModel.focusAccessIntent()) },
+                )
+            }
             items(s.focus.modes, key = { "focus-${it.id}" }) { mode ->
                 SettingRow(
                     label = mode.name,
@@ -284,6 +310,13 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
             apps = state.addable,
             onPick = { viewModel.addFavourite(it); pickingApp = false },
             onDismiss = { pickingApp = false },
+        )
+    }
+    focusPrompt?.let { prompt ->
+        FocusPromptDialog(
+            prompt = prompt,
+            onOpenSettings = { focusPrompt = null; context.startActivity(viewModel.focusAccessIntent()) },
+            onDismiss = { focusPrompt = null },
         )
     }
     editingMode?.let { id ->

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.andrei.alauncher.R
 import dev.andrei.alauncher.data.apps.AppEntry
+import dev.andrei.alauncher.data.focus.FocusSettings
 import dev.andrei.alauncher.ui.theme.LauncherColors
 
 @Composable
@@ -63,6 +64,9 @@ fun HomeScreen(
     showWeather: Boolean,
     temperatureUnit: TemperatureUnit,
     onRefreshWeather: () -> Unit,
+    focus: FocusSettings,
+    onSelectFocus: (Int) -> Unit,
+    onEditFocus: (Int) -> Unit,
     dockActions: List<DockAction>,
     torchOn: Boolean,
     torchAvailable: Boolean,
@@ -105,6 +109,14 @@ fun HomeScreen(
                     onRefresh = onRefreshWeather,
                     onSetup = onOpenSettings,
                     modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            if (focus.enabled) {
+                FocusLine(
+                    focus = focus,
+                    onSelect = onSelectFocus,
+                    onEdit = onEditFocus,
+                    modifier = Modifier.padding(top = if (showWeather) 0.dp else 8.dp),
                 )
             }
         }

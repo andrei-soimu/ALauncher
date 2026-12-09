@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -207,4 +208,36 @@ internal fun FocusModeDialog(
             }
         }
     }
+}
+
+internal enum class FocusPrompt { GRANT, REVOKE }
+
+/** Explains the Do Not Disturb permission when opting in, and how to take it back when opting out. */
+@Composable
+internal fun FocusPromptDialog(prompt: FocusPrompt, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+    val accent = LocalAccent.current
+    val (title, text, dismiss) = when (prompt) {
+        FocusPrompt.GRANT -> Triple(
+            "Allow Do Not Disturb access",
+            "To silence notifications and calls, ALauncher needs Do Not Disturb access. " +
+                "Android will show a list: turn on ALauncher, then come back.",
+            "Later",
+        )
+        FocusPrompt.REVOKE -> Triple(
+            "Focus modes are off",
+            "ALauncher's modes were removed from Do Not Disturb. It still has Do Not Disturb " +
+                "access; you can turn that off in system settings.",
+            "Keep",
+        )
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = LauncherColors.Surface,
+        titleContentColor = LauncherColors.Text,
+        textContentColor = LauncherColors.TextSecondary,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = onOpenSettings) { Text("Open settings", color = accent) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss, color = LauncherColors.TextSecondary) } },
+    )
 }

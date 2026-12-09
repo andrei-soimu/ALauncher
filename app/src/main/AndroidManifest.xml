@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Optional: only requested if the user picks "Use my location" for weather. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Focus modes (opt-in): Do Not Disturb rules. The user grants access in system settings. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <!-- Package visibility (Android 11+): see every app that has a launcher entry. -->
     <queries>

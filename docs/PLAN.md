@@ -81,7 +81,7 @@ app/src/main/java/.../alauncher/
    - **You:** create your release key and install on your phone (README).
    - **Before F-Droid:** ~~choose a free licence~~ AGPL-3.0-only (`LICENSE`, as KumoKeep; use `License: AGPL-3.0-only` in the F-Droid metadata); public source repo; screenshots in `fastlane/.../images/phoneScreenshots`.
    - **Before Play:** developer account; 512×512 icon PNG, 1024×500 feature graphic, screenshots; host the privacy policy at a URL and fill in date + contact; Data safety form (location optional, shared with Open-Meteo for weather).
-9. 🔶 **Focus modes**: see §9. Step 1 (model, storage, opt-in switch, settings) done.
+9. 🔶 **Focus modes**: see §9. Steps 1–2 done (settings, opt-in, DND rules, Home mode line).
 
 ## 6. Testing
 
@@ -139,7 +139,7 @@ another app, and a notification listener alone acts only after the sound has pla
 
 | Layer | Android API | Permission (user grants once in system settings) | Does |
 |---|---|---|---|
-| Silence + calls | `NotificationManager` DND: an `AutomaticZenRule` per custom mode with a `ZenPolicy` (API 29+); `setNotificationPolicy` + `setInterruptionFilter(PRIORITY)` on API 26–28 | *Do Not Disturb access* (`ACCESS_NOTIFICATION_POLICY`) | Silences all notifications. Lets calls through from **starred contacts** (`PRIORITY_SENDERS_STARRED`), and **repeat callers** (`PRIORITY_CATEGORY_REPEAT_CALLERS`, the system's 15-minute rule). Alarms allowed. |
+| Silence + calls | `NotificationManager` DND: an `AutomaticZenRule` per custom mode with a `ZenPolicy` (API 29+). Android 8–9 don't get focus modes (settings say so): their only option is overwriting the user's global DND policy | *Do Not Disturb access* (`ACCESS_NOTIFICATION_POLICY`) | Silences all notifications. Lets calls through from **starred contacts** (`PRIORITY_SENDERS_STARRED`), and **repeat callers** (`PRIORITY_CATEGORY_REPEAT_CALLERS`, the system's 15-minute rule). Alarms allowed. |
 | Per-app allow list | `NotificationListenerService` | *Notification access* | For an allowed app: plays the default notification sound / vibration itself (respecting ringer mode and silent updates such as `FLAG_ONLY_ALERT_ONCE`, rate-limited). For any other app: leaves it silent in the shade (**Silent**, default) or removes it (**Hide**, `cancelNotification`). Ongoing notifications (music, navigation, calls) are never touched. |
 
 On Android 15+ the rules also appear under the system's **Settings › Modes**, so they can
@@ -181,7 +181,7 @@ Call options per mode: *Nobody* · *Starred contacts* · *All contacts* · *Ever
 1. **Mode model + storage + settings UI** (no system effect yet), including the
    opt-in switch (§9.0); unit tests.
 2. **DND layer**: opt-in/opt-out flow (rules removed on opt-out), permission flow, create/update/remove `AutomaticZenRule`s, apply the call
-   policy, API 26–28 fallback, external-change sync, Home mode line.
+   policy, external-change sync, Home mode line. Done: verified on API 37 (switch from Home, on/off from system Modes followed on Home, opt-out removes the rules).
 3. **Notification listener**: shipped disabled, enabled/disabled by the opt-in switch; allow/silence/hide logic as a pure, unit-tested
    `decide(notification, mode)` function; re-alert for allowed apps.
 4. **Polish**: TalkBack labels, landscape, large font; README (user section + privacy),

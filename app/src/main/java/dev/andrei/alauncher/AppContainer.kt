@@ -3,6 +3,7 @@ package dev.andrei.alauncher
 import android.app.Application
 import android.content.Context
 import dev.andrei.alauncher.data.apps.AppRepository
+import dev.andrei.alauncher.data.focus.FocusController
 import dev.andrei.alauncher.data.prefs.SettingsRepository
 import dev.andrei.alauncher.data.torch.TorchController
 import dev.andrei.alauncher.data.weather.WeatherRepository
@@ -13,6 +14,7 @@ class AppContainer(context: Context) {
     val torch = TorchController(context.applicationContext)
     val settings = SettingsRepository(context.applicationContext)
     val weather = WeatherRepository(context.applicationContext)
+    val focus = FocusController(context.applicationContext, settings)
 }
 
 class LauncherApplication : Application() {
@@ -22,6 +24,7 @@ class LauncherApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.focus.start()
     }
 }
 

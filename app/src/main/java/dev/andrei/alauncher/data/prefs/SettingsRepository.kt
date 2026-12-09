@@ -94,6 +94,8 @@ class SettingsRepository(context: Context) {
         if (!enabled) it[Keys.FOCUS_ACTIVE] = FocusSettings.DEFAULT_ID
     }
 
+    fun setActiveFocus(id: Int) = edit { it[Keys.FOCUS_ACTIVE] = id }
+
     fun updateFocusMode(id: Int, transform: (FocusMode) -> FocusMode) = edit { p ->
         val key = Keys.focusMode(id)
         p[key] = FocusCodec.encode(transform(FocusCodec.decode(id, p[key])))

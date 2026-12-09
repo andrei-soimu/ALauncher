@@ -32,6 +32,9 @@ import dev.andrei.alauncher.ui.drawer.DrawerViewModel
 import dev.andrei.alauncher.ui.home.HomeScreen
 import dev.andrei.alauncher.ui.home.HomeViewModel
 import dev.andrei.alauncher.ui.settings.SettingsActivity
+import dev.andrei.alauncher.ui.settings.FocusPrompt
+import dev.andrei.alauncher.ui.settings.FocusPromptDialog
+import dev.andrei.alauncher.data.focus.FocusSettings
 import dev.andrei.alauncher.ui.theme.LauncherColors
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -82,6 +85,15 @@ fun LauncherPager(settings: LauncherSettings, homePressed: Flow<Unit>) {
     ) { isDefault = DefaultLauncher.isDefault(context) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { isDefault = DefaultLauncher.isDefault(context) }
 
+    var focusPrompt by remember { mutableStateOf(false) }
+    if (focusPrompt) {
+        FocusPromptDialog(
+            prompt = FocusPrompt.GRANT,
+            onOpenSettings = { focusPrompt = false; context.startActivity(container.focus.accessSettingsIntent()) },
+            onDismiss = { focusPrompt = false },
+        )
+    }
+
     LaunchedEffect(homePressed) {
         homePressed.collect { pager.animateScrollToPage(PAGE_HOME) }
     }
@@ -111,6 +123,15 @@ fun LauncherPager(settings: LauncherSettings, homePressed: Flow<Unit>) {
                 showWeather = settings.weatherEnabled,
                 temperatureUnit = settings.temperatureUnit,
                 onRefreshWeather = { weatherRepo.refresh(settings, force = true) },
+                focus = settings.focus,
+                onSelectFocus = { id ->
+                    // Switching to a custom mode needs DND access; Default never does.
+                    if (id == FocusSettings.DEFAULT_ID || container.focus.hasAccess()) container.settings.setActiveFocus(id)
+                    else focusPrompt = true
+                },
+                onEditFocus = { id ->
+                    context.startActivity(Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_FOCUS_MODE, id))
+                },
                 dockActions = settings.dock,
                 torchOn = torchOn,
                 torchAvailable = torch.isAvailable,

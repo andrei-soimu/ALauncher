@@ -36,6 +36,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Catch DND changes made while we weren't listening (e.g. permission revoked).
+        container.focus.refresh()
+    }
+
     /** singleTask: pressing Home while we are in front delivers a new HOME intent here. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
