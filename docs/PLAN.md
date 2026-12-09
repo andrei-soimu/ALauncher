@@ -203,7 +203,6 @@ notifications with `adb shell cmd notification post`.
 ### 9.5 Later / not in v1
 
 - ALauncher-only contact list via call screening (see §9.1).
-- Scheduled modes (e.g. Sleep 23:00–07:00); `AutomaticZenRule` supports this.
 - A third custom mode, or per-mode wallpaper/accent.
 
 ### 9.6 Store notes
@@ -211,3 +210,49 @@ notifications with `adb shell cmd notification post`.
 - **Play:** notification-listener use must be declared and justified in the store listing
   and Data safety form (processed on device, not collected). DND access needs no review.
 - **F-Droid:** no new anti-features.
+
+### 9.7 Schedules (steps 6–8)
+
+Each custom mode can turn itself on and off on chosen **days of the week** between a
+**start** and an **end** time, e.g. Sleep, Mon–Fri 22:30–07:00. Optional, off per mode.
+
+**Behaviour**
+- An end time at or before the start time means "the next day" (22:30–07:00 runs
+  overnight). The days are the days it *starts* on: Friday 22:30–07:00 ends Saturday 07:00.
+- **Manual wins until the next boundary:** switching mode by hand (Home line, system Modes,
+  Quick Settings) is respected until the next scheduled start or end of any mode.
+- **Overlaps:** the mode that started most recently is on. When it ends, a mode whose
+  window is still running comes back; otherwise Default.
+- If ALauncher wasn't running at a boundary (phone off, reboot), it catches up: on boot and
+  on time/timezone changes, the mode that *should* be on now is applied.
+- Schedules do nothing while focus modes are off or Do Not Disturb access is missing.
+- The Home line shows the end time, e.g. "Sleep on · until 07:00".
+
+**How**
+- Keep our own rules as they are and drive them from `AlarmManager` at each next boundary
+  (rather than Android's built-in schedule rules, which need a system-owned condition
+  provider apps can't use). One alarm at a time, for the nearest boundary across all modes.
+- **Timing:** exact if the user allows *Alarms & reminders* (`SCHEDULE_EXACT_ALARM`,
+  optional, Android 12+; asked from the schedule screen, explained). Without it,
+  Android may run the switch some minutes late (inexact alarm window). `USE_EXACT_ALARM` is
+  not used (Play restricts it to alarm/calendar apps).
+- Receivers: the alarm, `BOOT_COMPLETED` (`RECEIVE_BOOT_COMPLETED`), `TIME_SET`,
+  `TIMEZONE_CHANGED`, `MY_PACKAGE_REPLACED`. Each recomputes and reschedules.
+- Pure, unit-tested `FocusSchedule` logic: `activeAt(modes, now)` and
+  `nextBoundary(modes, now)` with `java.time` (midnight crossing, week wrap, DST gaps and
+  overlaps, overlapping modes, empty day sets).
+- Stored with the mode (`FocusCodec`, extra fields; old data decodes as "no schedule").
+- On Android 15+ the rule's trigger description shows the schedule in system Modes.
+
+**UI** (mode editor, new "Schedule" section)
+- "Turn on automatically" switch; day chips M T W T F S S (FlowRow, multi-select);
+  Start and End rows opening Material 3 time pickers (12/24 h follows the clock setting).
+- Settings row summary gains the schedule, e.g. "2 apps · Starred · Mon–Fri 22:30–07:00".
+- If exact alarms aren't allowed: a hint "May start a few minutes late" + *Allow* button.
+
+**Steps**
+6. Schedule model, storage, editor UI, `FocusSchedule` logic + unit tests.
+7. Scheduler: alarms, receivers, catch-up, manual-override rule, Home "until" text,
+   exact-alarm permission flow.
+8. Emulator verification (set the clock around boundaries, reboot), README/privacy/store
+   text. Real-phone check joins step 5.
