@@ -82,6 +82,7 @@ app/src/main/java/.../alauncher/
    - **Before F-Droid:** ~~choose a free licence~~ AGPL-3.0-only (`LICENSE`, as KumoKeep; use `License: AGPL-3.0-only` in the F-Droid metadata); public source repo; screenshots in `fastlane/.../images/phoneScreenshots`.
    - **Before Play:** developer account; 512×512 icon PNG, 1024×500 feature graphic, screenshots; host the privacy policy at a URL and fill in date + contact; Data safety form (location optional, shared with Open-Meteo for weather).
 9. 🔶 **Focus modes**: see §9. Steps 1–4 and 6–8 (schedules) done; step 5 (real-phone pass) left.
+10. ⬜ **Favourites per mode**: see §10.
 
 ## 6. Testing
 
@@ -261,3 +262,46 @@ Each custom mode can turn itself on and off on chosen **days of the week** betwe
    now outside it (a mode turned on by hand is otherwise kept).
 8. Emulator verification (set the clock around boundaries, reboot), README/privacy/store
    text. Real-phone check joins step 5. Done.
+
+## 10. Milestone 10: Favourites per mode
+
+Each custom focus mode can have its own list of favourite apps on Home, e.g. Work shows
+Gmail, Slack, Calendar; Sleep shows Alarms and Podcasts. Default keeps today's list.
+
+### 10.1 Behaviour
+
+- **Opt-in per mode:** a mode starts with **"Same as Default"**. Turning on *Own favourites*
+  copies the Default list as a starting point, then the two lists are independent.
+  Turning it off again goes back to Default's list (the mode's own list is kept, so turning
+  it on again restores it).
+- **Home shows the active list:** the favourites of the mode that is on (by hand or by
+  schedule); Default's list when no mode is on, when the mode uses "Same as Default", or
+  when focus modes are turned off.
+- **Editing follows what you see:**
+  - Home: long-press a favourite › *Remove from favourites* removes it from the list shown.
+  - All apps: long-press › *Add to favourites* / *Remove* acts on the list shown on Home.
+    While a mode with its own list is on, the menu says so ("Add to Work favourites").
+  - Settings › Favourites edits Default's list, as now.
+  - Mode editor: a new **Favourites** section with the *Own favourites* switch and the same
+    reorder / remove / *Add app* controls as Settings, for that mode's list.
+- Max 8 per list, as now. Apps that get uninstalled disappear from every list.
+- Independent of *Allowed apps* (notifications): a mode can show apps on Home whose
+  notifications stay silent, and the other way round.
+
+### 10.2 Data
+
+- One extra DataStore key per mode, `favourites_mode_<id>`: absent = "Same as Default",
+  present = own list (same newline-separated encoding as today's `favourites`). An
+  *own list* switch key per mode so turning it off keeps the list.
+- `LauncherSettings.favouritesFor(focus)` (pure): the list Home shows; unit-tested.
+- Repository: `updateFavourites(target, transform)` where target is Default or a mode id;
+  existing callers become "the list shown" (resolved from the active mode).
+- Nothing changes for users who don't use focus modes; no migration needed.
+
+### 10.3 Steps (one commit each)
+
+1. Data + resolution logic + unit tests (which list is shown, own-list switch keeps data).
+2. Home, All apps and Settings wiring: Home shows the active list; long-press menus edit
+   it; mode editor Favourites section.
+3. Emulator check (switch modes by hand and by schedule, add/remove/reorder in each list),
+   README/store text, screenshot if useful.
