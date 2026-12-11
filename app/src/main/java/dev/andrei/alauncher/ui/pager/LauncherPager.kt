@@ -57,6 +57,7 @@ fun LauncherPager(settings: LauncherSettings, homePressed: Flow<Unit>) {
     val drawerViewModel: DrawerViewModel = viewModel { DrawerViewModel(container.appRepository, container.settings) }
     val drawerState by drawerViewModel.state.collectAsStateWithLifecycle()
     val favouriteKeys by drawerViewModel.favouriteKeys.collectAsStateWithLifecycle()
+    val favouritesOwner by drawerViewModel.favouritesOwner.collectAsStateWithLifecycle()
 
     val homeViewModel: HomeViewModel = viewModel {
         HomeViewModel(container.appRepository, container.settings) { DefaultFavourites.packages(context) }
@@ -143,11 +144,12 @@ fun LauncherPager(settings: LauncherSettings, homePressed: Flow<Unit>) {
             PAGE_DRAWER -> DrawerScreen(
                 state = drawerState,
                 favouriteKeys = favouriteKeys,
+                favouritesOwner = favouritesOwner,
                 onToggleFavourite = { app ->
                     if (!drawerViewModel.toggleFavourite(app)) {
                         Toast.makeText(
                             context,
-                            "Favourites are full (${LauncherSettings.MAX_FAVOURITES})",
+                            "${favouritesOwner?.let { "$it favourites" } ?: "Favourites"} are full (${LauncherSettings.MAX_FAVOURITES})",
                             Toast.LENGTH_SHORT,
                         ).show()
                     }

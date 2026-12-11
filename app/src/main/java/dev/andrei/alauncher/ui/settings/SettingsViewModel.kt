@@ -13,6 +13,7 @@ import dev.andrei.alauncher.data.apps.AppEntry
 import dev.andrei.alauncher.data.apps.AppRepository
 import dev.andrei.alauncher.data.dock.DockAction
 import dev.andrei.alauncher.data.focus.FocusController
+import dev.andrei.alauncher.data.focus.FocusSettings
 import dev.andrei.alauncher.data.focus.FocusScheduler
 import dev.andrei.alauncher.data.focus.FocusMode
 import dev.andrei.alauncher.data.prefs.AccentColor
@@ -34,6 +35,8 @@ data class SettingsUiState(
     val addable: List<AppEntry> = emptyList(),
     /** One entry per package, for the focus-mode app picker. */
     val packages: List<AppEntry> = emptyList(),
+    /** Every launchable app, for picking a focus mode's favourites. */
+    val apps: List<AppEntry> = emptyList(),
 )
 
 data class CitySearchState(
@@ -107,12 +110,18 @@ class SettingsViewModel(
                 favourites = favKeys.mapNotNull { byKey[it] },
                 addable = all.filter { it.key !in favKeys },
                 packages = all.distinctBy { it.packageName },
+                apps = all,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
-    fun addFavourite(app: AppEntry) = settings.updateFavourites { FavouritesOps.add(it, app.key) }
-    fun removeFavourite(app: AppEntry) = settings.updateFavourites { FavouritesOps.remove(it, app.key) }
-    fun moveFavourite(app: AppEntry, delta: Int) = settings.updateFavourites { FavouritesOps.move(it, app.key, delta) }
+    // listId: FocusSettings.DEFAULT_ID for the Default list (Settings › Favourites), else a mode id.
+    fun addFavourite(app: AppEntry, listId: Int = FocusSettings.DEFAULT_ID) =
+        settings.updateFavourites(listId) { FavouritesOps.add(it, app.key) }
+    fun removeFavourite(app: AppEntry, listId: Int = FocusSettings.DEFAULT_ID) =
+        settings.updateFavourites(listId) { FavouritesOps.remove(it, app.key) }
+    fun moveFavourite(app: AppEntry, delta: Int, listId: Int = FocusSettings.DEFAULT_ID) =
+        settings.updateFavourites(listId) { FavouritesOps.move(it, app.key, delta) }
+    fun setOwnFavourites(modeId: Int, own: Boolean) = settings.setOwnFavourites(modeId, own)
     fun setDockSlot(slot: Int, action: DockAction) = settings.setDockSlot(slot, action)
     fun setClockFormat(format: ClockFormatPref) = settings.setClockFormat(format)
     fun setAccent(accent: AccentColor) = settings.setAccent(accent)

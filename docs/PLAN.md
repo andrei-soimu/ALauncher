@@ -302,6 +302,9 @@ Gmail, Slack, Calendar; Sleep shows Alarms and Podcasts. Default keeps today's l
 
 1. Data + resolution logic + unit tests (which list is shown, own-list switch keeps data). Done.
 2. Home, All apps and Settings wiring: Home shows the active list; long-press menus edit
-   it; mode editor Favourites section.
+   it; mode editor Favourites section. Done; tried on API 37: copy on first use, Home/All apps
+   follow Work's list (menu says "Add to Work favourites"), Home remove edits Work's list,
+   Settings › Favourites stays Default's with a hint while Work is on, a mode without its own
+   list shows Default's, own list kept when switched off and on.
 3. Emulator check (switch modes by hand and by schedule, add/remove/reorder in each list),
    README/store text, screenshot if useful.

@@ -1,5 +1,7 @@
 package dev.andrei.alauncher.ui.settings
 
+import androidx.compose.foundation.layout.size
+import dev.andrei.alauncher.data.prefs.LauncherSettings
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.text.format.DateFormat
@@ -183,10 +185,29 @@ internal fun FocusModeDialog(
     canScheduleExact: Boolean,
     onAllowExact: () -> Unit,
     onChange: ((FocusMode) -> FocusMode) -> Unit,
+    favouriteApps: List<AppEntry>,
+    onOwnFavourites: (Boolean) -> Unit,
+    onAddFavourite: (AppEntry) -> Unit,
+    onRemoveFavourite: (AppEntry) -> Unit,
+    onMoveFavourite: (AppEntry, Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val accent = LocalAccent.current
     val context = LocalContext.current
+    var pickingFavourite by remember { mutableStateOf(false) }
+    val favKeys = mode.favourites.orEmpty()
+    val favourites = remember(favKeys, favouriteApps) {
+        val byKey = favouriteApps.associateBy { it.key }
+        favKeys.mapNotNull { byKey[it] }
+    }
+
+    if (pickingFavourite) {
+        AppPickerDialog(
+            apps = favouriteApps.filter { it.key !in favKeys },
+            onPick = { onAddFavourite(it); pickingFavourite = false },
+            onDismiss = { pickingFavourite = false },
+        )
+    }
     var pickingTime by remember { mutableStateOf<Boolean?>(null) } // true = start, false = end
     val schedule = mode.schedule
     fun editSchedule(change: (Schedule) -> Schedule) = onChange { it.copy(schedule = change(it.schedule)) }
@@ -287,6 +308,40 @@ internal fun FocusModeDialog(
                         Column {
                             Hint("Android may switch up to about 10 minutes late unless ALauncher is allowed to set alarms (Alarms & reminders).")
                             TextButton(onClick = onAllowExact) { Text("Allow", color = accent) }
+                        }
+                    }
+                }
+            }
+
+            item { SectionTitle(if (mode.ownFavourites) "Favourites  ${favourites.size}/${LauncherSettings.MAX_FAVOURITES}" else "Favourites") }
+            item {
+                SwitchRow(
+                    title = "Own favourites",
+                    subtitle = if (mode.ownFavourites) "Home shows these while ${mode.name} is on"
+                    else "Off: Home shows your usual favourites",
+                    checked = mode.ownFavourites,
+                    onChange = onOwnFavourites,
+                )
+            }
+            if (mode.ownFavourites) {
+                if (favourites.isEmpty()) item { Hint("No favourites for this mode yet.") }
+                items(favourites, key = { "fav:" + it.key }) { app ->
+                    val index = favourites.indexOf(app)
+                    FavouriteEditRow(
+                        app = app,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < favourites.lastIndex,
+                        onUp = { onMoveFavourite(app, -1) },
+                        onDown = { onMoveFavourite(app, +1) },
+                        onRemove = { onRemoveFavourite(app) },
+                    )
+                }
+                if (favourites.size < LauncherSettings.MAX_FAVOURITES) {
+                    item {
+                        TextButton(onClick = { pickingFavourite = true }) {
+                            Icon(UiIcons.Plus, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Add app", color = accent, fontSize = 16.sp)
                         }
                     }
                 }

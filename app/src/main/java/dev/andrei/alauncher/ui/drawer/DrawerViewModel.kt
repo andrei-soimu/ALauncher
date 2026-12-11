@@ -32,8 +32,13 @@ class DrawerViewModel(
 ) : ViewModel() {
 
     val favouriteKeys: StateFlow<Set<String>> = settings.settings
-        .map { it?.favourites.orEmpty().toSet() }
+        .map { it?.shownFavourites.orEmpty().toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Name of the focus mode whose own favourites Home shows; null while Default's list is shown. */
+    val favouritesOwner: StateFlow<String?> = settings.settings
+        .map { s -> s?.focus?.active?.takeIf { it.ownFavourites }?.name }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Returns false if favourites are already full. */
     fun toggleFavourite(app: AppEntry): Boolean {

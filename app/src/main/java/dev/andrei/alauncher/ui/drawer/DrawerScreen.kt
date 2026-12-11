@@ -50,6 +50,8 @@ fun DrawerScreen(
     state: DrawerState,
     favouriteKeys: Set<String>,
     onToggleFavourite: (AppEntry) -> Unit,
+    /** Focus mode whose favourites are shown, named in the menu; null for Default's. */
+    favouritesOwner: String? = null,
     onLaunch: (AppEntry) -> Unit,
     onAppInfo: (AppEntry) -> Unit,
     onUninstall: (AppEntry) -> Unit,
@@ -113,6 +115,7 @@ fun DrawerScreen(
                     is DrawerRow.App -> AppRow(
                         app = row.entry,
                         isFavourite = row.entry.key in favouriteKeys,
+                        favouritesOwner = favouritesOwner,
                         onToggleFavourite = onToggleFavourite,
                         onLaunch = onLaunch,
                         onAppInfo = onAppInfo,
@@ -158,6 +161,7 @@ private fun SectionHeader(letter: String, active: Boolean) {
 private fun AppRow(
     app: AppEntry,
     isFavourite: Boolean,
+    favouritesOwner: String?,
     onToggleFavourite: (AppEntry) -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onAppInfo: (AppEntry) -> Unit,
@@ -190,7 +194,10 @@ private fun AppRow(
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             DropdownMenuItem(
-                text = { Text(if (isFavourite) "Remove from favourites" else "Add to favourites") },
+                text = {
+                    val list = favouritesOwner?.let { "$it favourites" } ?: "favourites"
+                    Text(if (isFavourite) "Remove from $list" else "Add to $list")
+                },
                 onClick = { menuOpen = false; onToggleFavourite(app) },
             )
             DropdownMenuItem(text = { Text("App info") }, onClick = { menuOpen = false; onAppInfo(app) })

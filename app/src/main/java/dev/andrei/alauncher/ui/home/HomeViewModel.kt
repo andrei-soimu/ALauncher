@@ -37,7 +37,7 @@ class HomeViewModel(
     val favourites: StateFlow<List<AppEntry>> =
         combine(repository.apps, settings.settings.filterNotNull()) { apps, s ->
             val byKey = apps.associateBy { it.key }
-            s.favourites.orEmpty().mapNotNull { byKey[it] }
+            s.shownFavourites.orEmpty().mapNotNull { byKey[it] }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun launch(app: AppEntry) = repository.launch(app)

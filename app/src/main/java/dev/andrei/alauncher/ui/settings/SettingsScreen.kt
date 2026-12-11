@@ -137,6 +137,9 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
         if (state.favourites.isEmpty()) {
             item { Hint("No favourites yet. Add apps here or long-press one in the app list.") }
         }
+        state.settings.focus.active?.takeIf { it.ownFavourites }?.let { mode ->
+            item { Hint("${mode.name} is on, so Home shows its own favourites. Change them in Focus modes › ${mode.name}.") }
+        }
         items(state.favourites, key = { it.key }) { app ->
             val index = state.favourites.indexOf(app)
             FavouriteEditRow(
@@ -343,6 +346,11 @@ fun SettingsScreen(state: SettingsUiState, viewModel: SettingsViewModel, onBack:
                 canScheduleExact = canExact,
                 onAllowExact = { context.startActivity(viewModel.exactAlarmIntent()) },
                 onChange = { transform -> viewModel.updateFocusMode(id, transform) },
+                favouriteApps = state.apps,
+                onOwnFavourites = { viewModel.setOwnFavourites(id, it) },
+                onAddFavourite = { viewModel.addFavourite(it, id) },
+                onRemoveFavourite = { viewModel.removeFavourite(it, id) },
+                onMoveFavourite = { app, delta -> viewModel.moveFavourite(app, delta, id) },
                 onDismiss = { editingMode = null },
             )
         }
@@ -405,7 +413,7 @@ internal fun Hint(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FavouriteEditRow(
+internal fun FavouriteEditRow(
     app: AppEntry,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -545,7 +553,7 @@ internal fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, 
 }
 
 @Composable
-private fun AppPickerDialog(apps: List<AppEntry>, onPick: (AppEntry) -> Unit, onDismiss: () -> Unit) {
+internal fun AppPickerDialog(apps: List<AppEntry>, onPick: (AppEntry) -> Unit, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         Column(
