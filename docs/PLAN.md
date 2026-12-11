@@ -300,7 +300,7 @@ Gmail, Slack, Calendar; Sleep shows Alarms and Podcasts. Default keeps today's l
 
 ### 10.3 Steps (one commit each)
 
-1. Data + resolution logic + unit tests (which list is shown, own-list switch keeps data).
+1. Data + resolution logic + unit tests (which list is shown, own-list switch keeps data). Done.
 2. Home, All apps and Settings wiring: Home shows the active list; long-press menus edit
    it; mode editor Favourites section.
 3. Emulator check (switch modes by hand and by schedule, add/remove/reorder in each list),

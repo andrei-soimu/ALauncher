@@ -47,6 +47,10 @@ data class FocusMode(
     val repeatCallers: Boolean = true,
     val others: OtherNotifications = OtherNotifications.SILENT,
     val schedule: Schedule = Schedule(),
+    /** Home shows [favourites] while this mode is on; otherwise Default's list. */
+    val ownFavourites: Boolean = false,
+    /** The mode's own favourites (app keys, in order); null until first turned on. Kept when switched off. */
+    val favourites: List<String>? = null,
 ) {
     companion object {
         const val MAX_NAME = 20

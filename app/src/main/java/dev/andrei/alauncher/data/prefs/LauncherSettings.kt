@@ -30,6 +30,19 @@ data class LauncherSettings(
     val temperatureUnit: TemperatureUnit = defaultUnit(),
     val focus: FocusSettings = FocusSettings(),
 ) {
+    /** Which favourites list Home shows: the active mode's id if it has its own list, else [FocusSettings.DEFAULT_ID]. */
+    val shownFavouritesId: Int
+        get() = focus.active?.takeIf { it.ownFavourites }?.id ?: FocusSettings.DEFAULT_ID
+
+    /** The favourites Home shows right now (see [shownFavouritesId]). */
+    val shownFavourites: List<String>?
+        get() = favouritesOf(shownFavouritesId)
+
+    /** Default's list for [FocusSettings.DEFAULT_ID], otherwise that mode's own list. */
+    fun favouritesOf(listId: Int): List<String>? =
+        if (listId == FocusSettings.DEFAULT_ID) favourites
+        else focus.modes.firstOrNull { it.id == listId }?.favourites.orEmpty()
+
     /** Changes when the weather source changes, so cached weather for another place is dropped. */
     val weatherSourceKey: String
         get() = when (weatherMode) {

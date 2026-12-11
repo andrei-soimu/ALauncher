@@ -2,6 +2,7 @@ package dev.andrei.alauncher.data.prefs
 
 import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -43,9 +44,14 @@ class SettingsRepository(context: Context) {
         val FOCUS_ENABLED = booleanPreferencesKey("focus_enabled")
         val FOCUS_ACTIVE = intPreferencesKey("focus_active")
         fun focusMode(id: Int) = stringPreferencesKey("focus_mode_$id")
+        fun ownFavourites(id: Int) = booleanPreferencesKey("favourites_own_$id")
+        fun modeFavourites(id: Int) = stringPreferencesKey("favourites_mode_$id")
+        fun favourites(listId: Int) = if (listId == FocusSettings.DEFAULT_ID) FAVOURITES else modeFavourites(listId)
     }
 
-    private val flow: Flow<LauncherSettings> = store.data.map { p ->
+    private val flow: Flow<LauncherSettings> = store.data.map(::read)
+
+    private fun read(p: Preferences) =
         LauncherSettings(
             favourites = SettingsCodec.decodeList(p[Keys.FAVOURITES]),
             dock = SettingsCodec.decodeDock(p[Keys.DOCK]),
@@ -58,19 +64,44 @@ class SettingsRepository(context: Context) {
             focus = FocusSettings(
                 enabled = p[Keys.FOCUS_ENABLED] ?: false,
                 activeId = p[Keys.FOCUS_ACTIVE] ?: FocusSettings.DEFAULT_ID,
-                modes = FocusMode.DEFAULTS.map { FocusCodec.decode(it.id, p[Keys.focusMode(it.id)]) },
+                modes = FocusMode.DEFAULTS.map {
+                    FocusCodec.decode(it.id, p[Keys.focusMode(it.id)]).copy(
+                        ownFavourites = p[Keys.ownFavourites(it.id)] ?: false,
+                        favourites = SettingsCodec.decodeList(p[Keys.modeFavourites(it.id)]),
+                    )
+                },
             ),
         )
-    }
 
     /** Null until the first read completes, so callers can tell "loading" from "defaults". */
     val settings: StateFlow<LauncherSettings?> = flow.stateIn(scope, SharingStarted.Eagerly, null)
 
     fun setFavourites(keys: List<String>) = edit { it[Keys.FAVOURITES] = SettingsCodec.encodeList(keys) }
 
+    /** Edits the list Home shows right now (Default's, or the active mode's own list). */
     fun updateFavourites(transform: (List<String>) -> List<String>) = edit { p ->
-        val current = SettingsCodec.decodeList(p[Keys.FAVOURITES]) ?: emptyList()
-        p[Keys.FAVOURITES] = SettingsCodec.encodeList(transform(current))
+        updateList(p, read(p).shownFavouritesId, transform)
+    }
+
+    /** Edits one list: [FocusSettings.DEFAULT_ID] for Default, otherwise a mode id. */
+    fun updateFavourites(listId: Int, transform: (List<String>) -> List<String>) = edit { p ->
+        updateList(p, listId, transform)
+    }
+
+    private fun updateList(p: MutablePreferences, listId: Int, transform: (List<String>) -> List<String>) {
+        val key = Keys.favourites(listId)
+        p[key] = SettingsCodec.encodeList(transform(SettingsCodec.decodeList(p[key]).orEmpty()))
+    }
+
+    /**
+     * Gives a mode its own favourites, or back to Default's. The first time, the mode's list
+     * starts as a copy of Default's; after that the saved list is kept while switched off.
+     */
+    fun setOwnFavourites(modeId: Int, own: Boolean) = edit { p ->
+        p[Keys.ownFavourites(modeId)] = own
+        if (own && p[Keys.modeFavourites(modeId)] == null) {
+            p[Keys.modeFavourites(modeId)] = p[Keys.FAVOURITES] ?: ""
+        }
     }
 
     fun setDockSlot(slot: Int, action: DockAction) = edit { p ->
