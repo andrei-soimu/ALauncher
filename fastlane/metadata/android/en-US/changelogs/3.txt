@@ -1,0 +1,1 @@
+New: each focus mode can have its own favourite apps on Home. Turn on "Own favourites" in a mode's settings; Home shows that list while the mode is on, and long-pressing an app in All apps adds it to that list.
