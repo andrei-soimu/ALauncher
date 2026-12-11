@@ -82,7 +82,7 @@ app/src/main/java/.../alauncher/
    - **Before F-Droid:** ~~choose a free licence~~ AGPL-3.0-only (`LICENSE`, as KumoKeep; use `License: AGPL-3.0-only` in the F-Droid metadata); public source repo; screenshots in `fastlane/.../images/phoneScreenshots`.
    - **Before Play:** developer account; 512×512 icon PNG, 1024×500 feature graphic, screenshots; host the privacy policy at a URL and fill in date + contact; Data safety form (location optional, shared with Open-Meteo for weather).
 9. 🔶 **Focus modes**: see §9. Steps 1–4 and 6–8 (schedules) done; step 5 (real-phone pass) left.
-10. ⬜ **Favourites per mode**: see §10.
+10. ✅ **Favourites per mode**: see §10.
 
 ## 6. Testing
 
@@ -307,4 +307,5 @@ Gmail, Slack, Calendar; Sleep shows Alarms and Podcasts. Default keeps today's l
    Settings › Favourites stays Default's with a hint while Work is on, a mode without its own
    list shows Default's, own list kept when switched off and on.
 3. Emulator check (switch modes by hand and by schedule, add/remove/reorder in each list),
-   README/store text, screenshot if useful.
+   README/store text, screenshot if useful. Done (emulator check folded into step 2;
+   screenshot kept, the schedule shot still fits).

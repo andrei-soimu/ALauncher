@@ -24,7 +24,7 @@ weather and the few apps you actually use, by name. No icons, no widgets, no clu
   Sleep. Each one silences the phone except the apps you choose and the people you let
   call; a second call from the same number within 15 minutes always rings. Switch from the
   home screen, or let a mode turn itself on and off on a schedule (for example Sleep,
-  every day 22:30–07:00).
+  every day 22:30–07:00). A mode can also have its own favourite apps on Home.
 - 12 or 24-hour clock, four accent colours, black (AMOLED-friendly) background.
 - Small (about 1.5 MB), no ads, no tracking, no account, no Google Play Services.
 
@@ -68,6 +68,12 @@ ALauncher only uses while focus modes are on:
   Settings › Modes, where they can be switched too.
 - **Notification access** lets your allowed apps still make a sound. Notifications from
   other apps stay silently in the notification shade, or are removed if you pick *Hide*.
+
+**Favourites per mode:** in a mode's settings, turn on *Own favourites*. It starts as a
+copy of your usual favourites; change it there, and Home shows that list while the mode is
+on. While it's shown, long-pressing an app adds to or removes from that list ("Add to Work
+favourites"). Settings › Favourites always edits your usual list. Turning *Own favourites*
+off goes back to your usual list and keeps the mode's list for next time.
 
 **Schedules:** in a mode's settings, turn on *Turn on automatically*, pick the days and
 the start and end times. An end time earlier than the start means the next morning, so

@@ -51,7 +51,7 @@ fun DrawerScreen(
     favouriteKeys: Set<String>,
     onToggleFavourite: (AppEntry) -> Unit,
     /** Focus mode whose favourites are shown, named in the menu; null for Default's. */
-    favouritesOwner: String? = null,
+    favouritesOwner: String?,
     onLaunch: (AppEntry) -> Unit,
     onAppInfo: (AppEntry) -> Unit,
     onUninstall: (AppEntry) -> Unit,
